@@ -37,7 +37,8 @@
 <h2>1. Rekisterinpitäjä</h2>
 <p>Nordhash Oy, Y-tunnus 3535584-8. Tietosuoja-asioissa voit ottaa yhteyttä: <a href="mailto:nordhashoy@gmail.com">nordhashoy@gmail.com</a>, 050 556 1219.</p>
 <h2>2. Tämä esittelysivusto</h2>
-<p>Nordhash.fi-sivustolla ei ole evästeitä, kävijäseurantaa eikä lomakkeita. Sivusto on GitHub Pages -palvelussa. GitHub voi käsitellä teknisiä lokitietoja, kuten IP-osoitteen, palvelun toimittamiseksi ja suojaamiseksi. Lisätietoja on <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHubin tietosuojaselosteessa</a>.</p>
+<p>Sivusto on GitHub Pages -palvelussa. GitHub voi käsitellä teknisiä lokitietoja, kuten IP-osoitteen, palvelun toimittamiseksi ja suojaamiseksi. Lisätietoja on <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHubin tietosuojaselosteessa</a>.</p>
+<p><strong>Kävijätilastot:</strong> jos annat luvan, käytämme Google Analytics 4 -palvelua. Se kerää tietoja avatuista sivuista, selaimesta, laitteesta ja yhteydestä. Ilman lupaa Googlen skriptiä ei ladata. Mainosten kohdentaminen ja Google Signals eivät ole käytössä. Lisätietoja on <a href="https://policies.google.com/privacy">Googlen tietosuojakäytännössä</a>.</p>
 <p>Jos lähetät meille sähköpostia, käytämme osoitettasi ja viestisi tietoja vastaamiseen. Jos pyydät tiedon radan avaamisesta, poistamme pyyntösi, kun olemme ilmoittaneet avaamisesta tai kun pyydät sitä.</p>
 <h2>3. Ajopalvelun tiedot</h2>
 <p>Nämä koskevat käyttäjätiliä ja ajamista, kun palvelu avataan.</p>
@@ -52,7 +53,7 @@
 <li><strong>Sopimus:</strong> käyttäjätilin ylläpito, ajoajan myynti, ajovuorot ja hyvitykset.</li>
 <li><strong>Lakisääteinen velvoite:</strong> kirjanpito ja verotus.</li>
 <li><strong>Oikeutettu etu:</strong> yhteydenottoihin vastaaminen, tietoturva ja väärinkäytösten estäminen.</li>
-<li><strong>Suostumus:</strong> ilmoitus radan avaamisesta, jos pyydät sitä. Voit perua suostumuksen milloin tahansa.</li>
+<li><strong>Suostumus:</strong> kävijätilastot sekä ilmoitus radan avaamisesta, jos pyydät sitä. Voit perua suostumuksen milloin tahansa.</li>
 </ul>
 <h2>5. Julkisesti näkyvät tiedot</h2>
 <p>Kuljettajanimesi näkyy muille jonossa ja ajonäkymässä. Sähköpostiosoitettasi ei näytetä muille. Valitse nimi, joka ei kerro sinusta enempää kuin haluat.</p>
@@ -62,18 +63,21 @@
 <li>Tilitiedot säilytetään niin kauan kuin tilisi on olemassa. Voit pyytää tilin poistamista milloin tahansa.</li>
 <li>Kirjanpitoon kuuluvat tiedot säilytetään kirjanpitolain vaatiman ajan.</li>
 <li>Sähköpostit säilytetään niin kauan kuin asian hoitaminen vaatii.</li>
+<li>Google Analyticsin tietojen säilytysaika määräytyy palvelun asetuksista.</li>
 </ul>
 <h2>7. Kenelle tietoja luovutetaan</h2>
 <p>Emme myy tietojasi. Käytämme näitä palveluntarjoajia:</p>
 <ul>
 <li><strong>SumUp:</strong> maksujen vastaanotto.</li>
 <li><strong>Cloudflare:</strong> ajopalvelun verkkoliikenteen välitys ja suojaus.</li>
-<li><strong>Google (Gmail):</strong> sähköpostimme.</li>
+<li><strong>Google:</strong> sähköpostimme (Gmail) ja luvallasi kävijätilastot (Google Analytics).</li>
 <li><strong>GitHub:</strong> tämän esittelysivuston julkaisu.</li>
 </ul>
 <p>Osa palveluntarjoajista voi käsitellä tietoja EU:n ja ETA:n ulkopuolella. Silloin siirto perustuu tietosuojalainsäädännön hyväksymään siirtoperusteeseen, kuten EU:n komission vakiosopimuslausekkeisiin.</p>
 <h2>8. Evästeet</h2>
-<p>Esittelysivusto ei käytä evästeitä. Ajopalvelu käyttää vain kirjautumisen muistavaa, välttämätöntä evästettä. Mainos- tai seurantaevästeitä ei ole.</p>
+<p>Jos hyväksyt kävijätilastot, Google Analytics tallentaa selaimeesi <code>_ga</code>-alkuiset evästeet enintään 180 päiväksi. Valintasi muistetaan selaimessasi saman ajan.</p>
+<p>Voit muuttaa valintaasi milloin tahansa sivun alareunan kohdasta Evästeasetukset. Kun perut luvan, poistamme evästeet selaimestasi. Se ei poista Googlelle jo lähetettyjä tietoja.</p>
+<p>Ajopalvelu käyttää vain kirjautumisen muistavaa, välttämätöntä evästettä. Mainosevästeitä ei ole.</p>
 <h2>9. Oikeutesi</h2>
 <ul>
 <li>Oikeus nähdä itseäsi koskevat tiedot</li>
@@ -89,8 +93,13 @@
 </main>
 <footer><div class="wrap">
 <span>© 2026 Nordhash Oy · Y-tunnus 3535584-8</span>
-<span><a href="kayttoehdot.html">Käyttöehdot</a><a href="tietosuoja.html">Tietosuoja</a><a href="mailto:nordhashoy@gmail.com">nordhashoy@gmail.com</a></span>
+<span><a href="kayttoehdot.html">Käyttöehdot</a><a href="tietosuoja.html">Tietosuoja</a><button type="button" id="evasteasetukset" hidden>Evästeasetukset</button><a href="mailto:nordhashoy@gmail.com">nordhashoy@gmail.com</a></span>
 </div></footer>
+<section class="kysely" id="evastekysely" aria-label="Kävijätilastot" hidden>
+<p>Saammeko kerätä kävijätilastoja Google Analyticsilla? Sivusto toimii samalla tavalla, vaikka kieltäydyt. <a href="tietosuoja.html">Lue lisää</a></p>
+<div><button type="button" data-valinta="kylla">Hyväksy</button><button type="button" data-valinta="ei">Kieltäydy</button></div>
+</section>
 <script src="script.js"></script>
+<script src="analytiikka.js"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@ Staattinen sivusto osoitteessa https://nordhash.fi/ (GitHub Pages, `main`-haaran
 - `style.css`, `script.js`, `fonts/`, `favicon.svg`, `jakokuva.png`
 - `CNAME`: pitää nordhash.fi-osoitteen käytössä, älä poista
 
-Sivustolla ei ole evästeitä, kävijäseurantaa eikä ulkopuolelta ladattavia tiedostoja.
+`analytiikka.js`: Google Analytics 4 (`G-F93778VN28`). Googlen skripti ladataan vasta kävijän luvalla. Muuta ei ladata ulkopuolelta. Jos analytiikka muuttuu, päivitä myös `tietosuoja.html`.
 
 ## Kun rata avataan
 

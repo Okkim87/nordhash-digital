@@ -74,3 +74,9 @@ footer a{color:var(--muted);display:inline-flex;align-items:center;min-height:44
 .note{border:1px solid var(--amber);border-radius:14px;padding:14px 18px}
 @media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr);gap:40px;padding-block:44px 24px}.top{position:static}section{padding-block:40px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+footer button{font:inherit;color:var(--muted);background:none;border:0;padding:0;min-height:44px;text-decoration:underline;cursor:pointer}
+.kysely{position:fixed;left:16px;bottom:16px;z-index:8;width:min(420px,calc(100% - 32px));padding:20px;background:var(--panel);border:1px solid var(--line2);border-radius:18px;box-shadow:0 12px 40px #000a}
+.kysely p{font-size:15px;color:#C3C8D0}
+.kysely div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.kysely button{min-height:48px;padding:8px 12px;border-radius:999px;border:1px solid var(--muted);background:transparent;color:var(--text);font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+.kysely button:hover{border-color:var(--text)}
