@@ -3,6 +3,7 @@
 Staattinen sivusto osoitteessa https://nordhash.fi/ (GitHub Pages, `main`-haaran juuri). Kun muutos viedään `main`-haaraan, se julkaistaan.
 
 - `index.html`: etusivu
+- `rc-auton-ajo-netissa.html`: opas hakukoneista tuleville
 - `kayttoehdot.html`, `tietosuoja.html`, `404.html`
 - `style.css`, `script.js`, `fonts/`, `favicon.svg`, `jakokuva.png`
 - `CNAME`: pitää nordhash.fi-osoitteen käytössä, älä poista
