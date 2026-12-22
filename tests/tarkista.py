@@ -21,6 +21,8 @@ class Sivu(HTMLParser):
             self.linkit.append(a["href"])
         if tag in ("img", "script") and a.get("src"):
             self.lataukset.append(a["src"])
+        if tag == "video":
+            self.lataukset += [a["src"], a["poster"]]
         if tag == "link" and a.get("rel") in ("stylesheet", "icon"):
             self.lataukset.append(a["href"])
         if tag == "img":
