@@ -1,10 +1,14 @@
-document.body.classList.add('js');
-const menu = document.querySelector('.menu-toggle');
-const navigation = document.querySelector('#navigation');
-if (menu && navigation) {
-  const close = () => { menu.setAttribute('aria-expanded', 'false'); navigation.classList.remove('open'); };
-  menu.addEventListener('click', () => { const expanded = menu.getAttribute('aria-expanded') !== 'true'; menu.setAttribute('aria-expanded', String(expanded)); navigation.classList.toggle('open', expanded); });
-  navigation.addEventListener('click', event => { if (event.target.closest('a')) close(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') { close(); menu.focus(); } });
-  window.matchMedia('(min-width: 801px)').addEventListener('change', event => { if(event.matches) close(); });
+// Kun ajopalvelin on julkisessa osoitteessa, kirjoita osoite tähän, esim. 'https://pikkurata.nordhash.fi'.
+// Silloin sivun "Avataan pian" -tekstit vaihtuvat ajamisen ja ostamisen linkeiksi.
+const PALVELU = '';
+
+if (PALVELU) {
+  document.querySelectorAll('[data-tulossa]').forEach((e) => { e.hidden = true; });
+  document.querySelectorAll('[data-auki]').forEach((e) => { e.hidden = false; });
+  document.querySelectorAll('a[data-palvelu]').forEach((e) => { e.href = PALVELU; });
+}
+
+// Auto ei kierrä kuvassa, jos käyttäjä on vähentänyt liikettä.
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.querySelectorAll('.track').forEach((e) => e.pauseAnimations());
 }
