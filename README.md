@@ -6,6 +6,7 @@ Staattinen sivusto osoitteessa https://nordhash.fi/ (GitHub Pages, `main`-haaran
 - `rc-auton-ajo-netissa.html`: opas hakukoneista tuleville
 - `kayttoehdot.html`, `tietosuoja.html`, `404.html`
 - `style.css`, `script.js`, `fonts/`, `favicon.svg`, `jakokuva.png`
+- `video/`: etusivun esittelyvideo. Siinä lukee "Avataan pian", joten sen osio piilotetaan, kun rata avataan
 - `CNAME`: pitää nordhash.fi-osoitteen käytössä, älä poista
 
 `analytiikka.js`: Google Analytics 4 (`G-F93778VN28`). Googlen skripti ladataan vasta kävijän luvalla. Muuta ei ladata ulkopuolelta. Jos analytiikka muuttuu, päivitä myös `tietosuoja.html`.
