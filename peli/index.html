@@ -108,6 +108,7 @@ input[type=text]{width:100%;min-height:44px;border:2px solid var(--muste);border
 .dialogi{position:fixed;inset:0;background:rgba(29,23,20,.72);display:grid;place-items:center;padding:16px;overflow:auto;z-index:4}
 .dialogi>div{background:var(--paperi);border-radius:14px;padding:24px;width:min(440px,100%);display:grid;gap:14px}.dialogi p{margin:0}.dialogi progress{width:100%;height:12px;accent-color:var(--puna)}
 #kalib{z-index:6}.dialogi .mittari i{height:20px}
+#vmLista{margin:0;padding:0;list-style:none;display:grid;gap:8px}#vmLista b{display:block;color:var(--puna)}#vmKartta{width:100%;max-width:340px}#vmTeksti,#vmIhanne,#sVastaus,#viikko p{margin:0}#viikko p:empty{display:none}#sVastaus:empty{display:none}#sLista .rivi{font-size:15px}
 #valikko.tauolla [data-lehdet]:not([data-lehdet~=ohjain]){display:none}
 @media(max-height:480px),(max-width:600px){#jarjestys{display:none}#valot i{width:32px;height:32px}}
 .linkki{display:grid;place-items:center;text-align:center;text-decoration:none;color:inherit;border-radius:8px;min-height:52px}.paa.linkki{color:#fff;font-size:22px;padding:8px 14px}
@@ -144,8 +145,8 @@ input[type=text]{width:100%;min-height:44px;border:2px solid var(--muste);border
   <button class="sivu" id="bLopeta" type="button" hidden>Lopeta ja palaa valikkoon</button>
 
   <div class="ryhma" data-lehdet="aja">
-    <div class="ryhma" id="demoAlku"><button class="paa" id="bAja" type="button">Aja demokierros</button><p class="ala">Yksi kierros Kerhohallin mattoradalla. Aika lähtee maaliviivalta. Voit kokeilla ja kalibroida ohjaimen rauhassa ennen lähtöä.</p></div>
-    <div class="ryhma" id="demoLoppu" hidden><h2>Kierrosaikasi <span id="demoAika"></span></h2><p>Demokierros on ajettu. Koko pelissä on kuusi rataa, kisat, varikko ja moninpeli.</p><a class="paa linkki" href="mailto:nordhashoy@gmail.com?subject=Kerro%2C%20kun%20koko%20Pikkurata-peli%20aukeaa">Kerro, kun koko peli aukeaa</a><a class="sivu linkki" href="../">Tutustu koko peliin</a></div>
+    <div class="ryhma" id="demoAlku"><button class="paa" id="bAja" type="button">Aja demokierros</button><p class="ala">Yksi kierros Kerhohallin mattoradalla. Aika lähtee maaliviivalta. Voit kokeilla ja kalibroida ohjaimen rauhassa ennen lähtöä.</p><a class="sivu linkki" href="../koko/">Minulla on avauskoodi</a></div>
+    <div class="ryhma" id="demoLoppu" hidden><h2>Kierrosaikasi <span id="demoAika"></span></h2><p>Demokierros on ajettu. Koko pelissä on kuusi rataa, kisat, varikko ja moninpeli.</p><a class="paa linkki" href="mailto:nordhashoy@gmail.com?subject=Kerro%2C%20kun%20koko%20Pikkurata-peli%20aukeaa">Kerro, kun koko peli aukeaa</a><a class="sivu linkki" href="../koko/">Minulla on avauskoodi</a><a class="sivu linkki" href="../">Tutustu koko peliin</a></div>
   </div>
   <fieldset data-lehdet="aja" data-ennen><legend>Vauhti</legend><div class="valinta"><label><input type="radio" name="teho" value="0"><span>Harjoittelu</span></label><label><input type="radio" name="teho" value="1"><span>Kerho</span></label><label><input type="radio" name="teho" value="2"><span>Kilpa</span></label></div></fieldset>
   <fieldset data-lehdet="aja" data-ennen><legend>Luokka</legend><div class="valinta"><label><input type="radio" name="veto" value="4"><span>M4-10 neliveto</span></label><label><input type="radio" name="veto" value="2"><span>M2-10 takaveto</span></label></div></fieldset>
