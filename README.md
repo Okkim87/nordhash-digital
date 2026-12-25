@@ -6,14 +6,16 @@ Staattinen sivusto osoitteessa https://nordhash.fi/ (GitHub Pages, `main`-haaran
 - `rc-auton-ajo-netissa.html`: vanha osoite, ohjaa etusivulle
 - `kayttoehdot.html`, `tietosuoja.html`, `404.html`
 - `style.css`, `fonts/`, `favicon.svg`, `jakokuva.png`
-- `peli/`: ilmainen demokierros
+- `peli/`: ilmainen viiden minuutin demo
+- `katso/`: ilmainen kisojen livekatselu
+- `koko/`: koko peli salattuna
 - `CNAME`: pitää nordhash.fi-osoitteen käytössä, älä poista
 
 `analytiikka.js`: Google Analytics 4 (`G-F93778VN28`). Googlen skripti ladataan vasta kävijän luvalla. Muuta ei ladata ulkopuolelta. Jos analytiikka muuttuu, päivitä myös `tietosuoja.html`.
 
 ## Demo
 
-`peli/` on ilmainen demo: Kerhohallin rata ja yksi mitattu kierros. Se on tehty pelin lähdekoodista skriptillä, joka jättää muut radat, kisat, varikon ja moninpelin pois. Älä muokkaa sitä käsin. Koko pelin koodi ei kuulu tähän julkiseen repoon. Pelin kuvat ovat kansiossa `kuvat/` (`peli-*.jpg`).
+`peli/` on ilmainen demo: viisi minuuttia ajoa Kerhohallissa ja nettikisoissa. Se on tehty pelin lähdekoodista skriptillä, joka jättää vastustajat, sarjan, varikon ja valmentajan pois. `peli/palaute.js` on myös etusivun palautelaatikko. Älä muokkaa sitä käsin. Koko pelin koodi ei kuulu tähän julkiseen repoon. Pelin kuvat ovat kansiossa `kuvat/` (`peli-*.jpg`).
 
 Pelin moottorin ääni: Wu Tsan-Cheng, "Remote control car", radio aporee, public domain.
 

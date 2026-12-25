@@ -63,7 +63,8 @@ const netti = (() => {
   function kaynnista() {
     $('nPaivita').addEventListener('click', lista); $('nPoistu').addEventListener('click', () => poistu());
     const koodi = () => $('nKoodiIn').value.trim().toUpperCase(); $('nKatso').addEventListener('click', () => koodi() && avaa(koodi(), 'katsoja'));
-    $('nJaa').addEventListener('click', async () => { const l = new URL((/\/koko\/$/.test(location.pathname) ? '../katso/' : location.pathname) + '#katso-' + huone.koodi, location.href).href; try { await navigator.clipboard.writeText(l); viesti('Katselulinkki kopioitu'); } catch { tilateksti(l); } });
+    const kopioi = async (sivu, merkki, teksti) => { const l = new URL((/\/(koko|peli)\/$/.test(location.pathname) ? sivu : location.pathname) + merkki + huone.koodi, location.href).href; try { await navigator.clipboard.writeText(l); viesti(teksti); } catch { tilateksti(l); } };
+    $('nJaa').addEventListener('click', () => kopioi('../katso/', '#katso-', 'Katselulinkki kopioitu'));
     const m = /^#(aja|katso)-([A-Z0-9]{5})$/i.exec(location.hash); if (m && osoite) { avaaLehti('netti'); $('nKoodiIn').value = m[2].toUpperCase(); avaa(m[2].toUpperCase(), 'katsoja'); }
   }
   return { paivita, laheta, lista, asetukset, poistu, avaa, kaynnista, get huone() { return huone; } };

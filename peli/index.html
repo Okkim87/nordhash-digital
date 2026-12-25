@@ -2,10 +2,12 @@
 <html lang="fi">
 <head>
 <meta charset="utf-8">
-<title>Ilmainen demokierros RC-autolla | Pikkurata</title>
-<meta name="description" content="Aja yksi kierros 1/10-RC-autolla selaimessa ilmaiseksi. Ohjaimeksi käy RC-lähetin, PS- tai Xbox-ohjain, ratti, näppäimistö tai puhelin.">
+<title>Ilmainen RC-autopelin demo ja moninpeli | Pikkurata</title>
+<meta name="description" content="Aja 1/10-RC-autolla selaimessa viisi minuuttia ilmaiseksi, yksin tai kavereita vastaan. Ohjaimeksi käy RC-lähetin, PS- tai Xbox-ohjain, ratti, näppäimistö tai puhelin.">
 <link rel="canonical" href="https://nordhash.fi/peli/">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>/* Kisakutsu avautuu koko pelissä niille, joilla se on jo */ if (/^#aja-/i.test(location.hash)) { let k; try { k = localStorage.getItem('pikkurata.avauskoodi'); } catch { /* ei tallennusta */ } if (k) location.replace('../koko/' + location.hash); }</script>
+<meta name="pikkurata-palvelin" content="https://pikkurata-peli.minkkinen-mikko.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <style>
 @font-face{font-family:"Saira Condensed";font-weight:500;font-display:swap;src:url(../fonts/saira-condensed-latin-500-normal.woff2) format("woff2")}
@@ -111,7 +113,9 @@ input[type=text]{width:100%;min-height:44px;border:2px solid var(--muste);border
 #vmLista{margin:0;padding:0;list-style:none;display:grid;gap:8px}#vmLista b{display:block;color:var(--puna)}#vmKartta{width:100%;max-width:340px}#vmTeksti,#vmIhanne,#sVastaus,#viikko p{margin:0}#viikko p:empty{display:none}#sVastaus:empty{display:none}#sLista .rivi{font-size:15px}
 #valikko.tauolla [data-lehdet]:not([data-lehdet~=ohjain]){display:none}
 @media(max-height:480px),(max-width:600px){#jarjestys{display:none}#valot i{width:32px;height:32px}}
-.linkki{display:grid;place-items:center;text-align:center;text-decoration:none;color:inherit;border-radius:8px;min-height:52px}.paa.linkki{color:#fff;font-size:22px;padding:8px 14px}
+textarea{width:100%;font:inherit;color:inherit;background:#fff;border:2px solid var(--muste);border-radius:8px;padding:8px 10px;resize:vertical;user-select:text;-webkit-user-select:text}
+.palaute{display:grid;gap:10px}.palaute label{font-weight:700}
+.linkki{display:grid;place-items:center;text-align:center;text-decoration:none;color:inherit;border-radius:8px;min-height:52px}.paa.linkki{color:#fff;font-size:22px;padding:8px 14px}#demoHud{font-weight:700;color:#ffd48a}
 </style>
 </head>
 <body>
@@ -122,6 +126,7 @@ input[type=text]{width:100%;min-height:44px;border:2px solid var(--muste);border
     <div id="aika">0.00</div>
     <div id="ero"></div>
     <table><tr><td id="h1a">Kierros</td><td id="h1b">–</td></tr><tr><td id="h2a">Edellinen</td><td id="h2b">–</td></tr><tr><td id="h3a">Paras</td><td id="h3b">–</td></tr></table>
+    <div id="demoHud"></div>
     <ol id="jarjestys"></ol>
   </div>
   <div class="napit">
@@ -137,19 +142,42 @@ input[type=text]{width:100%;min-height:44px;border:2px solid var(--muste);border
 <div id="viesti" role="status"></div>
 
 <main id="valikko" data-lehti="aja">
-  <div><h1>Pikkurata</h1><p class="ala">Ilmainen demokierros</p></div>
+  <div><h1>Pikkurata</h1><p class="ala">Ilmainen demo</p></div>
   <div id="valilehdet" role="tablist">
-    <button type="button" role="tab" data-avaa="aja">Aja</button><button type="button" role="tab" data-avaa="ohjain">Ohjain</button>
+    <button type="button" role="tab" data-avaa="aja">Aja</button><button type="button" role="tab" data-avaa="netti">Moninpeli</button><button type="button" role="tab" data-avaa="ohjain">Ohjain</button>
   </div>
   <button class="paa" id="bJatka" type="button" hidden>Jatka ajoa</button>
   <button class="sivu" id="bLopeta" type="button" hidden>Lopeta ja palaa valikkoon</button>
 
-  <div class="ryhma" data-lehdet="aja">
-    <div class="ryhma" id="demoAlku"><button class="paa" id="bAja" type="button">Aja demokierros</button><p class="ala">Yksi kierros Kerhohallin mattoradalla. Aika lähtee maaliviivalta. Voit kokeilla ja kalibroida ohjaimen rauhassa ennen lähtöä.</p><a class="sivu linkki" href="../koko/">Minulla on avauskoodi</a></div>
-    <div class="ryhma" id="demoLoppu" hidden><h2>Kierrosaikasi <span id="demoAika"></span></h2><p>Demokierros on ajettu. Koko pelissä on kuusi rataa, kisat, varikko ja moninpeli.</p><a class="paa linkki" href="mailto:nordhashoy@gmail.com?subject=Kerro%2C%20kun%20koko%20Pikkurata-peli%20aukeaa">Kerro, kun koko peli aukeaa</a><a class="sivu linkki" href="../koko/">Minulla on avauskoodi</a><a class="sivu linkki" href="../">Tutustu koko peliin</a></div>
+  <div class="ryhma" data-lehdet="aja tulos netti">
+    <div class="ryhma" id="demoAlku"><p><b>Demoaikaa jäljellä <span id="demoAika"></span></b></p></div>
+    <div class="ryhma" id="demoLoppu" hidden><h2>Demoaika on ajettu</h2><p>Koko pelissä on kuusi rataa, kisat tietokonetta vastaan ja varikko. Nettikisoja voit yhä katsoa ilmaiseksi.</p><a class="paa linkki" href="mailto:nordhashoy@gmail.com?subject=Kerro%2C%20kun%20koko%20Pikkurata-peli%20aukeaa">Kerro, kun koko peli aukeaa</a><a class="sivu linkki" href="../katso/">Katso kisoja livenä</a><a class="sivu linkki" href="../koko/">Minulla on avauskoodi</a><a class="sivu linkki" href="../">Tutustu koko peliin</a></div>
   </div>
-  <fieldset data-lehdet="aja" data-ennen><legend>Vauhti</legend><div class="valinta"><label><input type="radio" name="teho" value="0"><span>Harjoittelu</span></label><label><input type="radio" name="teho" value="1"><span>Kerho</span></label><label><input type="radio" name="teho" value="2"><span>Kilpa</span></label></div></fieldset>
-  <fieldset data-lehdet="aja" data-ennen><legend>Luokka</legend><div class="valinta"><label><input type="radio" name="veto" value="4"><span>M4-10 neliveto</span></label><label><input type="radio" name="veto" value="2"><span>M2-10 takaveto</span></label></div></fieldset>
+  <div class="ryhma" data-lehdet="aja" data-ennen><button class="paa" id="bAja" type="button">Aja Kerhohallissa</button><p class="ala" id="omaParas"></p><p class="ala">Aika kuluu vain ajaessa. Voit kokeilla ja kalibroida ohjaimen rauhassa ennen lähtöä.</p><a class="sivu linkki" href="../koko/">Minulla on avauskoodi</a></div>
+  <div class="ryhma" data-lehdet="netti">
+    <p class="varoitus" id="nEi">Nettipeli ei ole vielä auki. Se avautuu, kun pelipalvelin on otettu käyttöön.</p>
+    <div class="ryhma" id="nAuki" hidden>
+      <p id="nTila" class="ala" role="status"></p>
+      <div class="ryhma" id="nAula">
+        <label><span class="nimi">Nimesi</span><input type="text" id="nNimi" maxlength="16" autocomplete="nickname"></label>
+        <button class="paa" id="nLuo" type="button">Luo huone</button>
+        <label class="rivi"><span><b>Julkinen</b> huone näkyy kaikille</span><input type="checkbox" id="nJulkinen" checked></label>
+        <div><label class="nimi" for="nKoodiIn">Huonekoodi</label><input type="text" id="nKoodiIn" maxlength="5" autocapitalize="characters" autocomplete="off"></div>
+        <div class="kaksi"><button class="sivu" id="nLiity" type="button">Aja mukana</button><button class="sivu" id="nKatso" type="button">Katso ilmaiseksi</button></div>
+        <div class="rivi"><b>Avoimet huoneet</b><button class="sivu pieni" id="nPaivita" type="button">Päivitä</button></div><div id="nLista"></div>
+      </div>
+      <div class="ryhma" id="nHuone" hidden>
+        <div><span class="nimi">Huonekoodi</span><div class="koodi" id="nKoodi"></div></div><b id="nAsetukset"></b>
+        <button class="paa" id="nAloita" type="button">Aloita kisa</button><p id="nOdota"></p>
+        <ul id="nPelaajat"></ul><p class="ala" id="nKatsojia"></p><p class="ala" id="nJohtaja">Ajatte Kerhohallissa kaksi minuuttia. Valitse vauhti ja luokka alta. Kaikilla on samanlainen auto.</p>
+        <button class="sivu" id="nKutsu" type="button">Kopioi kutsu kuskille</button><button class="sivu" id="nJaa" type="button">Kopioi katselulinkki</button><button class="sivu" id="nPoistu" type="button">Poistu huoneesta</button>
+      </div>
+    </div>
+  </div>
+  <div class="ryhma" data-lehdet="tulos"><h2 id="tulosOts"></h2><table class="taulu" id="tulosTaulu"></table><p id="tulosLisa"></p><button class="paa" id="bHuoneeseen" type="button">Takaisin huoneeseen</button></div>
+
+  <fieldset data-lehdet="aja netti" data-ennen><legend>Vauhti</legend><div class="valinta"><label><input type="radio" name="teho" value="0"><span>Harjoittelu</span></label><label><input type="radio" name="teho" value="1"><span>Kerho</span></label><label><input type="radio" name="teho" value="2"><span>Kilpa</span></label></div></fieldset>
+  <fieldset data-lehdet="aja netti" data-ennen><legend>Luokka</legend><div class="valinta"><label><input type="radio" name="veto" value="4"><span>M4-10 neliveto</span></label><label><input type="radio" name="veto" value="2"><span>M2-10 takaveto</span></label></div></fieldset>
   <fieldset data-lehdet="aja ohjain"><legend>Kamera</legend><div class="valinta"><label><input type="radio" name="kam" value="0"><span>Takaa</span></label><label><input type="radio" name="kam" value="1"><span>Lavalta</span></label><label><input type="radio" name="kam" value="2"><span>Kyydistä</span></label></div></fieldset>
 
   <fieldset data-lehdet="ohjain"><legend>Kuvan laatu</legend><div class="valinta"><label><input type="radio" name="laatu" value="auto"><span>Automaattinen</span></label><label><input type="radio" name="laatu" value="tarkka"><span>Tarkka</span></label><label><input type="radio" name="laatu" value="kevyt"><span>Kevyt</span></label></div></fieldset>
@@ -163,7 +191,7 @@ input[type=text]{width:100%;min-height:44px;border:2px solid var(--muste);border
     <label><span class="nimi">Ohjauksen herkkyys <span id="herkkyysArvo"></span></span><input type="range" id="herkkyys" min="50" max="130" step="5"></label>
     <label><span class="nimi">Expo <span id="expoArvo"></span></span><input type="range" id="expo" min="0" max="80" step="5"></label>
     <label><span class="nimi">Kuollut alue <span id="kuollutArvo"></span></span><input type="range" id="kuollut" min="0" max="15" step="1"></label>
-    <label class="rivi"><span><b>Gyro</b> auttaa pitämään auton suorassa.</span><input type="checkbox" id="gyro"></label>
+    <label class="rivi"><span><b>Gyro</b> auttaa harjoittelussa. Nettikisoissa se ei ole käytössä.</span><input type="checkbox" id="gyro"></label>
     <label class="rivi"><b>Äänet</b><input type="checkbox" id="aani"></label>
     <dl>
       <dt>Näppäimistö</dt><dd>Nuolet tai WASD. R nostaa radalle, C vaihtaa kameran, Esc on tauko.</dd>
@@ -174,6 +202,7 @@ input[type=text]{width:100%;min-height:44px;border:2px solid var(--muste);border
     </dl>
     <p class="ala">Moottorin ääni on oikean RC-auton äänityksestä: Wu Tsan-Cheng, radio aporee, public domain.</p>
   </section>
+  <details id="palautelaatikko" data-lehdet="aja netti tulos ohjain" data-palaute="demo"><summary>Anna palautetta pelistä</summary></details>
 </main>
 
 <div id="tarkistus" class="dialogi" role="dialog" aria-modal="true" aria-labelledby="tOts" hidden><div>
@@ -194,7 +223,9 @@ input[type=text]{width:100%;min-height:44px;border:2px solid var(--muste);border
 <script src="maailma.js"></script>
 <script src="auto.js"></script>
 <script src="ohjaimet.js"></script>
+<script src="netti.js"></script>
 <script src="peli.js"></script>
+<script src="palaute.js"></script>
 <script src="kaynnistys.js"></script>
 </body>
 </html>

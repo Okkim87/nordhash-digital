@@ -1,7 +1,7 @@
 'use strict';
 /* OHJAIMET: näppäimistö, kosketus, peliohjaimet, ratit ja RC-lähettimet */
 const asetus = Object.assign({ teho: 0, veto: 4, kam: 0, herkkyys: 90, expo: 20, kuollut: 2, gyro: true, aani: true, rata: 0, vastus: 0, kesto: 120, sarja: 0 }, muisti.lue('asetus', {}));
-if (!RADAT[asetus.rata]) asetus.rata = 0;
+const KERHO = RADAT.findIndex(r => r.id === 'kerho'); asetus.rata = KERHO; asetus.kesto = 120;
 const nappaimet = new Set(), syote = { ohj: 0, kaasu: 0, jarru: 0 };
 const kosketus = { ohj: 0, kaasu: 0, jarru: 0 };
 let ohjainEsto = false, padId = null, viimeNapit = [], laite = matchMedia('(pointer:coarse)').matches ? 'kosketus' : 'nappaimisto';

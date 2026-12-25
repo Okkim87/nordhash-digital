@@ -7,6 +7,23 @@ function el(nimi, o = {}, ...lapset) { const e = document.createElement(nimi); f
 
 /* Demo: vakioauto, ei varikkoa */
 const pelaajanAuto = () => ({ ...VAKIOAUTO, teho: asetus.teho, veto: asetus.veto, herkkyys: asetus.herkkyys, gyro: asetus.gyro });
+/* Demoaika kuluu vain ajaessa: ei valikossa, tauolla, huoneessa odottaessa eikä katsellessa. Kesken oleva nettikisa ajetaan loppuun. */
+const demo = (() => {
+  const AIKA = 300; let kaytetty = Math.max(0, +muisti.lue('demoaika', 0) || 0), talletettu = kaytetty;
+  const jaljella = () => Math.max(0, AIKA - kaytetty), loppu = () => jaljella() <= 0, teksti = () => { const s = Math.ceil(jaljella()); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const talleta = () => { talletettu = kaytetty; muisti.kirjoita('demoaika', Math.round(kaytetty * 10) / 10); };
+  function nayta() {
+    const l = loppu(); $('demoAlku').hidden = l; $('demoLoppu').hidden = !l; $('demoAika').textContent = teksti(); for (const e of document.querySelectorAll('[data-ennen]')) if (l) e.hidden = true;
+    $('valilehdet').querySelector('[data-avaa=netti]').hidden = l; $('bHuoneeseen').hidden = l; if (l) $('palautelaatikko').open = true;
+  }
+  function kulu(dt) {
+    if (tila !== 'ajo' || muoto === 'katso' || kisa && (kisa.aika < 0 || minaOsa.maalissa)) return;
+    const ennen = jaljella(); kaytetty += dt; $('demoHud').textContent = loppu() ? 'Aja kisa loppuun' : 'Demoa ' + teksti();
+    if (ennen > 60 && jaljella() <= 60) viesti('Demoaikaa on minuutti jäljellä', 2.5); if (kaytetty - talletettu > 3 || loppu() && ennen > 0) talleta();
+    if (loppu() && !kisa) { talleta(); setTimeout(() => { if (tila === 'ajo' && !kisa) { valikkoon('aja'); piippaa(880, .5); } }, 0); }
+  }
+  addEventListener('pagehide', talleta); return { loppu, jaljella, nayta, kulu };
+})();
 
 /* ------------------------------------------------------------------ ÄÄNI
    Moottori ja ajoääni ovat silmukoita oikean RC-auton kenttä-äänityksestä (aanet.js). Kolme kierroslukua ristihäivytetään. */
@@ -55,29 +72,50 @@ const minaOsa = { nimi: 'Sinä', auto, malli, pelaaja: true, vari: '#ef7a1a', ma
 const seurattava = () => muoto === 'katso' && kisa ? kisa.autot[katsottava % Math.max(1, kisa.autot.length)] ?? minaOsa : minaOsa;
 let katsottava = 0;
 const avain = () => `aika3.${RATATIETO.id}.${asetus.teho}.${asetus.veto}`, muistissa = new Map();
-function lataaParas() { const d = muistissa.get(avain()) ?? muisti.lue(avain(), null); paras = d?.aika ?? null; haamu = d?.haamu ?? null; const e = $('omaParas'); if (e) e.textContent = paras == null ? 'Ei vielä aikaa tällä radalla' : 'Oma ennätys ' + kelloksi(paras); }
+function lataaParas() { const d = muistissa.get(avain()) ?? muisti.lue(avain(), null); paras = d?.aika ?? null; haamu = d?.haamu ?? null; $('omaParas').textContent = paras == null ? 'Ei vielä aikaa tällä radalla' : 'Oma ennätys ' + kelloksi(paras); }
 function viesti(t, s = 1.8) { $('viesti').textContent = t; $('viesti').style.opacity = 1; viestiT = s; }
-function vaihdaRata(i) { asetus.rata = i; tallenna(); rakennaMaailma(i); piirraPohja(); auto.nollaa(-30); lataaParas(); K.userData.hyppy = true; }
+function vaihdaRata(i) { poistaKisa(); asetus.rata = i; tallenna(); rakennaMaailma(i); piirraPohja(); auto.nollaa(-30); lataaParas(); K.userData.hyppy = true; }
 function nosta() { if (tila !== 'ajo' || nostoT > 0 || kisa && (kisa.aika < 0 || minaOsa.maalissa) || muoto === 'katso') return; if (kisa) { nostoT = 3; viesti('Radallenostaja tulossa', 2.6); } else { auto.nollaa(auto.i); malli.jalki = null; } }
 function nayta(ajossa) { $('valikko').hidden = ajossa; $('hud').hidden = !ajossa; $('bLopeta').hidden = $('bJatka').hidden = tila !== 'tauko'; $('valilehdet').hidden = tila === 'tauko'; $('valikko').classList.toggle('tauolla', tila === 'tauko'); koko(); }
 function aloitaAjo() { tila = 'ajo'; nayta(true); aloitaAani(); document.activeElement?.blur(); }
 function jatka() { if (tila === 'tauko' && !kal && !tarkistus) aloitaAjo(); }
 function tauko(t) { if (tila !== 'ajo') return; if (muoto === 'netti' || muoto === 'katso') { if (t) viesti(t); return; } tila = 'tauko'; nappaimet.clear(); viestiT = 0; $('viesti').style.opacity = 0; nayta(false); paivitaOhjain(); if (t) viesti(t); }
-function valikkoon(lehti) { tila = 'valikko'; muoto = 'harjoitus'; nostoT = 0; viestiT = 0; $('viesti').style.opacity = 0; auto.nollaa(-30); haamuMalli.kaikki.visible = false; avaaLehti(lehti ?? 'aja'); nayta(false); lataaParas(); }
-function harjoittele() { muoto = 'harjoitus'; auto.nollaa(-30); matka = -30 * DS; nollaaKierrokset(); aset = pelaajanAuto(false); aloitaAjo(); viesti('Aika lähtee maaliviivalta'); }
+function valikkoon(lehti) { tila = 'valikko'; muoto = 'harjoitus'; poistaKisa(); nostoT = 0; viestiT = 0; $('viesti').style.opacity = 0; auto.nollaa(-30); haamuMalli.kaikki.visible = false; avaaLehti(lehti ?? 'aja'); nayta(false); lataaParas(); }
+function harjoittele() { poistaKisa(); muoto = 'harjoitus'; auto.nollaa(-30); matka = -30 * DS; nollaaKierrokset(); aset = pelaajanAuto(false); aloitaAjo(); viesti('Aika lähtee maaliviivalta'); }
 function nollaaKierrokset() { kierros = 0; kAika = 0; edellinen = null; nauhoite = []; haamuI = 0; jumi = 0; nostoT = 0; malli.jalki = null; lataaParas(); }
 const KAMERAT = ['Kamera auton takana', 'Kamera kuskin lavalla', 'Kamera auton kyydissä'];
 function vaihdaKamera() { asetus.kam = (asetus.kam + 1) % 3; tallenna(); naytaAsetukset(); K.userData.hyppy = true; if (tila === 'ajo') viesti(KAMERAT[asetus.kam], 1); }
 
-/* Demo: yksi mitattu kierros. Tulos muistetaan selaimessa. */
-function kierrosValmis() {
-  const t = kAika; muisti.kirjoita('demo', { aika: t }); demoAika = t; piippaa(880, .5);
-  setTimeout(() => { valikkoon('aja'); naytaDemo(); }, 0);
+function ruutuun(o, k) { const i = -Math.round((.9 + k * .75) / DS), si = (k % 2 ? .45 : -.45) * PUOLI / 1.2; o.auto.nollaa(i, si); Object.assign(o, { ruutu: k, matka: i * DS, taydet: -1, maalissa: false, tulosAika: 0, sakko: 0, sivu: si, kaista: si, nosto: 0, jumi: 0, parasK: null, kAlku: 0 }); o.malli.jalki = null; }
+function poistaKisa() { if (!kisa) return; for (const o of kisa.autot) if (o !== minaOsa) o.malli.poista(); kisa = null; }
+const tulosjarjestys = l => [...l].sort((a, b) => b.taydet - b.sakko - (a.taydet - a.sakko) || (a.maalissa && b.maalissa ? a.tulosAika - b.tulosAika : b.matka - a.matka));
+function kisaAskel(dt) {
+  kisa.aika += dt; const ajossa = kisa.aika >= 0;
+  for (const o of kisa.autot) {
+    if (o.eta) continue; const a = o.auto; let e;
+    if (o === minaOsa) {
+      e = o.maalissa ? { ...automaatti(a, .5), kaasu: a.v > 2 ? 0 : .2 } : syote;
+      if (!ajossa && !o.vilppi && o.matka > -(.9 + o.ruutu * .75) + .12) { o.vilppi = true; o.sakko = 1; viesti('Vilppilähtö: −1 kierros', 2.5); piippaa(220, .5); }
+      if (nostoT > 0) { e = { ohj: 0, kaasu: 0, jarru: 0 }; a.v = a.u = a.r = 0; if ((nostoT -= dt) <= 0) a.nollaa(a.i); }
+      a.askel(dt, e.ohj, e.kaasu, e.jarru, aset);
+    }
+    o.matka += a.eteni; const t = Math.floor(o.matka / PITUUS);
+    if (t > o.taydet && !o.maalissa) {
+      o.taydet = t; if (t > 0) { const ka = kisa.aika - o.kAlku; if (o.parasK == null || ka < o.parasK) o.parasK = ka; if (o === minaOsa) { edellinen = ka; if (kisa.aika < kisa.kesto) viesti(kelloksi(ka), 1.2); } } o.kAlku = kisa.aika;
+      if (kisa.aika >= kisa.kesto && t > 0) { o.maalissa = true; o.tulosAika = kisa.aika; if (o === minaOsa) maaliin(); }
+    }
+  }
 }
-let demoAika = muisti.lue('demo', null)?.aika ?? null;
-function naytaDemo() { $('demoAlku').hidden = demoAika != null; $('demoLoppu').hidden = demoAika == null; $('demoAika').textContent = kelloksi(demoAika); for (const e of document.querySelectorAll('[data-ennen]')) e.hidden = demoAika != null; }
+function maaliin() { viesti('Maalissa!', 2.5); piippaa(880, .5); netti.laheta({ t: 'maali', kierrokset: minaOsa.taydet - minaOsa.sakko, aika: Math.round(minaOsa.tulosAika * 100) / 100, paras: minaOsa.parasK }); }
+function naytaTulos(l, otsikko, lisa) { $('tulosOts').textContent = otsikko; $('tulosLisa').textContent = lisa ?? ''; $('tulosTaulu').replaceChildren(...l.map((o, i) => el('tr', { class: o.mina ? 'mina' : '' }, el('td', {}, i + 1 + '.'), el('td', {}, o.nimi), el('td', {}, o.kierrokset + ' krs'), el('td', {}, o.aika == null ? '–' : kelloksi(o.aika)), el('td', {}, kelloksi(o.paras))))); }
+
+function kierrosValmis() {
+  const t = kAika; edellinen = t; const enn = paras;
+  if (paras == null || t < paras) { paras = t; haamu = nauhoite; const d = { aika: t, haamu }; muistissa.set(avain(), d); muisti.kirjoita(avain(), d); viesti(enn == null ? `Ensimmäinen aika ${kelloksi(t)}` : `Uusi ennätys ${kelloksi(t)}`, 2.4); } else viesti(kelloksi(t), 1.6);
+}
 const pyorista = v => Math.round(v * 1000) / 1000;
 function fysiikka(dt) {
+  if (tila !== 'valikko' && kisa) return kisaAskel(dt);
   const a = auto, demo = tila === 'valikko', e = demo ? varikolla() ? { ohj: 0, kaasu: 0, jarru: 1 } : automaatti(a, .8) : syote;
   a.askel(dt, e.ohj, e.kaasu, e.jarru, demo ? VAKIOAUTO : aset); if (demo) return;
   matka += a.eteni; if (kierros) kAika += dt;
@@ -127,7 +165,11 @@ function piirraPohja() {
 function rivi(n, a, b) { $('h' + n + 'a').textContent = a; $('h' + n + 'b').textContent = b; }
 function hud() {
   const s = seurattava(), eroEl = $('ero'); $('kmh').textContent = Math.round(Math.abs(s.auto.v) * 3.6); eroEl.className = ''; eroEl.textContent = '';
-  {
+  if (kisa) {
+    const j = tulosjarjestys(kisa.autot), jaljella = kisa.kesto - kisa.aika; $('aika').textContent = kisa.aika < 0 ? kelloksi(kisa.kesto).slice(0, -3) : jaljella > 0 ? kelloksi(jaljella).slice(0, -1) : 'Viimeinen';
+    rivi(1, 'Sija', `${j.indexOf(s) + 1} / ${kisa.autot.length}`); rivi(2, 'Kierros', Math.max(0, s.taydet) + (s.sakko ? ` (−${s.sakko})` : '')); rivi(3, 'Edellinen', kelloksi(s === minaOsa ? edellinen : s.parasK));
+    $('jarjestys').replaceChildren(...j.slice(0, 8).map(o => el('li', { class: o === s ? 'mina' : '' }, el('i', { style: `background:${/^#[0-9a-f]{6}$/i.test(o.vari) ? o.vari : '#888'}` }), o.nimi)));
+  } else {
     $('aika').textContent = kierros ? kelloksi(kAika) : '0.00'; rivi(1, 'Kierros', kierros || '–'); rivi(2, 'Edellinen', kelloksi(edellinen)); rivi(3, 'Paras', kelloksi(paras)); $('jarjestys').replaceChildren();
     let e = null; if (kierros && haamu) { const t = haamunAika(matka - (kierros - 1) * PITUUS); if (t != null) e = kAika - t; } if (e != null) { eroEl.textContent = (e < 0 ? '−' : '+') + Math.abs(e).toFixed(2); eroEl.className = e < 0 ? 'hyva' : 'huono'; }
   }
@@ -153,7 +195,7 @@ function koko() { // Valikon ollessa auki kuva piirretään vain sen viereen tai
 addEventListener('resize', koko);
 let ed = 0, vara = 0; const ASKEL = 1 / 240;
 function paivita(dt) {
-  kello += dt; lueSyote(dt); 
+  kello += dt; lueSyote(dt); netti.paivita(dt); demo.kulu(dt);
   if (tila !== 'tauko') { vara += dt; while (vara >= ASKEL) { fysiikka(ASKEL); vara -= ASKEL; } }
   if (auto.osuma > 0) {
     kolahdus(auto.osuma); tarina = Math.max(tarina, Math.min(1, auto.osuma)); if (tila === 'ajo' && laite === 'pad') pelilaitteet().find(p => p.index === padId)?.vibrationActuator?.playEffect?.('dual-rumble', { duration: 120, strongMagnitude: Math.min(1, auto.osuma), weakMagnitude: Math.min(1, auto.osuma) * .6 })?.catch?.(() => {});
@@ -186,20 +228,21 @@ function naytaAsetukset() {
   
 }
 function avaaLehti(n) {
+  if (n === 'netti' && demo.loppu()) n = 'aja';
   const v = $('valikko'); v.dataset.lehti = n; for (const e of v.querySelectorAll('[data-lehdet]')) e.hidden = !e.dataset.lehdet.split(' ').includes(n);
-  for (const b of $('valilehdet').children) b.setAttribute('aria-selected', b.dataset.avaa === n); v.scrollTop = 0; if (n === 'aja') naytaDemo(); K.userData.hyppy = true;
+  for (const b of $('valilehdet').children) b.setAttribute('aria-selected', b.dataset.avaa === n); v.scrollTop = 0; demo.nayta(); if (n === 'netti') netti.lista(); K.userData.hyppy = true;
 }
 for (const b of $('valilehdet').children) b.addEventListener('click', () => avaaLehti(b.dataset.avaa));
-if ($('radat')) RADAT.forEach((r, i) => $('radat').append(el('button', { type: 'button', 'data-i': i, class: r.pinta, onclick: () => { if (asetus.rata !== i) { vaihdaRata(i); naytaAsetukset(); } } }, el('b', {}, r.nimi), el('span', {}, PINNAT[r.pinta].nimi))));
-for (const k of RADIOT) for (const e of document.getElementsByName(k)) e.addEventListener('change', () => { asetus[k] = +e.value; tallenna(); K.userData.hyppy = true; naytaAsetukset(); lataaParas(); });
+for (const k of RADIOT) for (const e of document.getElementsByName(k)) e.addEventListener('change', () => { asetus[k] = +e.value; tallenna(); K.userData.hyppy = true; naytaAsetukset(); lataaParas(); netti.asetukset(); });
 for (const k of ['herkkyys', 'expo', 'kuollut']) $(k).addEventListener('input', e => { asetus[k] = +e.target.value; $(k + 'Arvo').textContent = asetus[k] + ' %'; tallenna(); aset = { ...aset, herkkyys: asetus.herkkyys }; });
 $('gyro').addEventListener('change', e => { asetus.gyro = e.target.checked; tallenna(); });
 for (const e of document.getElementsByName('laatu')) { e.checked = e.value === muisti.lue('laatu', 'auto'); e.addEventListener('change', () => { muisti.kirjoita('laatu', e.value); asetaLaatu(e.value); rakennaMaailma(asetus.rata); tarkkuus = huippu(); koko(); }); }
 $('aani').addEventListener('change', e => { asetus.aani = e.target.checked; tallenna(); aloitaAani(); });
-$('bAja').addEventListener('click', () => { aloitaAani(); tarkistaOhjain(harjoittele); });
-$('bJatka').addEventListener('click', jatka); $('bLopeta').addEventListener('click', () => valikkoon(muoto === 'harjoitus' ? 'aja' : 'kisa'));
-$('bTauko').addEventListener('click', () => tauko()); $('bKam').addEventListener('click', vaihdaKamera);
+$('bAja').addEventListener('click', () => { aloitaAani(); if (!demo.loppu()) tarkistaOhjain(harjoittele); });
+$('bJatka').addEventListener('click', jatka); $('bLopeta').addEventListener('click', () => valikkoon('aja'));
+$('bTauko').addEventListener('click', () => muoto === 'netti' || muoto === 'katso' ? netti.poistu() : tauko()); $('bKam').addEventListener('click', vaihdaKamera);
 $('bNosta').addEventListener('click', () => { if (muoto === 'katso') { katsottava++; K.userData.hyppy = true; const o = seurattava(); viesti(o.nimi, 1); } else nosta(); });
 for (const b of [$('bKalib'), $('tKalib')]) b.addEventListener('click', aloitaKalib); $('kPeru').addEventListener('click', lopetaKalib); $('tAja').addEventListener('click', hyvaksyTarkistus); $('tPeru').addEventListener('click', suljeTarkistus);
 $('bTesti').addEventListener('click', () => { tarkistus = { jatko() {} }; naytaTarkistus(); }); $('bHid').hidden = !navigator.hid; $('bHid').addEventListener('click', etsiHid);
 $('bNollaa').addEventListener('click', () => { const p = pelilaitteet().find(q => q.index === padId); if (p) { muisti.poista('kartta.' + p.id); paivitaOhjain(); viesti('Oletus palautettu'); } });
+$('bHuoneeseen').addEventListener('click', () => avaaLehti('netti'));
