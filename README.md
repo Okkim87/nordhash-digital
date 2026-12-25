@@ -5,14 +5,17 @@ Staattinen sivusto osoitteessa https://nordhash.fi/ (GitHub Pages, `main`-haaran
 - `index.html`: etusivu, Pikkurata-peli
 - `rc-auton-ajo-netissa.html`: vanha osoite, ohjaa etusivulle
 - `kayttoehdot.html`, `tietosuoja.html`, `404.html`
-- `style.css`, `script.js`, `fonts/`, `favicon.svg`, `jakokuva.png`
+- `style.css`, `fonts/`, `favicon.svg`, `jakokuva.png`
+- `peli/`: ilmainen demokierros
 - `CNAME`: pitää nordhash.fi-osoitteen käytössä, älä poista
 
 `analytiikka.js`: Google Analytics 4 (`G-F93778VN28`). Googlen skripti ladataan vasta kävijän luvalla. Muuta ei ladata ulkopuolelta. Jos analytiikka muuttuu, päivitä myös `tietosuoja.html`.
 
-## Kun peli avataan
+## Demo
 
-Kirjoita pelin osoite `script.js`:n alkuun kohtaan `PELI`. Silloin etusivun "Avataan pian" -tekstit vaihtuvat pelin linkeiksi. Pelin kuvat ovat kansiossa `kuvat/` (`peli-*.jpg`), ja ne on otettu pelistä.
+`peli/` on ilmainen demo: Kerhohallin rata ja yksi mitattu kierros. Se on tehty pelin lähdekoodista skriptillä, joka jättää muut radat, kisat, varikon ja moninpelin pois. Älä muokkaa sitä käsin. Koko pelin koodi ei kuulu tähän julkiseen repoon. Pelin kuvat ovat kansiossa `kuvat/` (`peli-*.jpg`).
+
+Pelin moottorin ääni: Wu Tsan-Cheng, "Remote control car", radio aporee, public domain.
 
 **Repo on julkinen.** Älä lisää tänne API-avaimia, palvelimen asetuksia tai asiakastietoja.
 

@@ -30,12 +30,12 @@ class Sivu(HTMLParser):
 
 
 sivut = {}
-for p in JUURI.glob("*.html"):
+for p in [*JUURI.glob("*.html"), JUURI / "peli/index.html"]:
     s = Sivu()
     s.feed(p.read_text(encoding="utf-8"))
     assert s.h1 == 1, f"{p.name}: h1-otsikoita {s.h1}"
     assert len(s.idt) == len(set(s.idt)), f"{p.name}: sama id kahdesti"
-    sivut[p.name] = s
+    sivut[p.relative_to(JUURI).as_posix()] = s
 
 for nimi, s in sivut.items():
     for osoite in s.lataukset:
@@ -44,7 +44,9 @@ for nimi, s in sivut.items():
         u = urlsplit(osoite)
         if u.scheme or u.netloc:
             continue
-        kohde = u.path.removeprefix("./").lstrip("/") or ("index.html" if u.path else nimi)
+        polku = JUURI / u.path.lstrip("/") if u.path.startswith("/") else (JUURI / nimi).parent / u.path
+        polku = (polku / "index.html" if polku.is_dir() else polku) if u.path else JUURI / nimi
+        kohde = polku.resolve().relative_to(JUURI).as_posix()
         assert (JUURI / kohde).is_file(), f"{nimi}: rikkinäinen linkki {osoite}"
         if u.fragment:
             assert u.fragment in sivut[kohde].idt, f"{nimi}: ankkuri puuttuu {osoite}"
