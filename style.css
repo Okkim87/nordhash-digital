@@ -74,3 +74,9 @@ footer button{font:inherit;color:var(--muted);background:none;border:0;padding:0
 .lista{margin:22px 0 0;padding:0;list-style:none;color:var(--muted)}
 .lista li{padding:11px 0;border-top:1px solid var(--line)}.lista b{color:var(--text)}
 @media(max-width:860px){.pari{grid-template-columns:minmax(0,1fr)}.pari.toisin>:first-child{order:0}}
+
+.palaute{display:grid;gap:12px;max-width:620px;justify-items:start}
+.palaute label{font-weight:600}
+.palaute textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--dim);border-radius:12px;padding:12px 14px;resize:vertical}
+.palaute .small{margin:0}
+.palaute button{font-family:inherit;background:none;cursor:pointer}
