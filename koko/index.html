@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koko peli | Pikkurata</title>
+<meta name="description" content="Pikkuradan koko peli avautuu avauskoodilla.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FFFAF2">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<style>
+#lomake{display:grid;gap:10px;max-width:420px;margin:24px 0}
+#lomake input{font:inherit;min-height:48px;padding:8px 12px;border:2px solid currentColor;border-radius:8px;background:#fff;color:inherit;width:100%}
+#tila{min-height:1.5em}
+</style>
+</head>
+<body>
+<a class="skip" href="#sisalto">Siirry sisältöön</a>
+<header class="top"><div class="wrap">
+<a class="logo" href="../"><img src="../favicon.svg" alt="" width="30" height="30">PIKKURATA</a>
+</div></header>
+<main id="sisalto" class="doc">
+<h1>Koko peli</h1>
+<p>Koko peli avautuu avauskoodilla. Myynti ei ole vielä alkanut, mutta demokierroksen voit ajaa ilmaiseksi.</p>
+<form id="lomake">
+<label for="koodi">Avauskoodi</label>
+<input id="koodi" name="koodi" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+<button class="btn main" type="submit">Avaa peli</button>
+</form>
+<p id="tila" role="status"></p>
+<p><a href="../peli/">Aja ilmainen demokierros</a></p>
+</main>
+<footer><div class="wrap">
+<span>© 2026 Nordhash Oy · Y-tunnus 3535584-8</span>
+<span><a href="../kayttoehdot.html">Käyttöehdot</a><a href="../tietosuoja.html">Tietosuoja</a><a href="mailto:nordhashoy@gmail.com">nordhashoy@gmail.com</a></span>
+</div></footer>
+<script src="avaa.js"></script>
+</body>
+</html>
