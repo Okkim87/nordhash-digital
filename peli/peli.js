@@ -142,7 +142,8 @@ function valot() { // kolme punaista, sitten vihreä
 }
 
 /* Silmukka */
-let tarkkuus = Math.min(devicePixelRatio || 1, 2), leveys = 0, korkeus = 0, hidasta = 0, ruutuja = 0, kello = 0;
+const huippu = () => Math.min(devicePixelRatio || 1, LAATU.tarkka ? 2 : 1.5);
+let tarkkuus = huippu(), leveys = 0, korkeus = 0, hidasta = 0, ruutuja = 0, kello = 0;
 function koko() { // Valikon ollessa auki kuva piirretään vain sen viereen tai yläpuolelle
   const auki = !$('valikko').hidden, w = innerWidth, h = innerHeight, pysty = w <= 600 && h > w, k = $('kuva').style;
   leveys = auki && !pysty ? Math.max(1, w - 420) : w; korkeus = auki && pysty ? Math.ceil(h * .34) : h;
@@ -171,7 +172,7 @@ function paivita(dt) {
 function ruutu(t) {
   requestAnimationFrame(ruutu); const oikea = (t - ed) / 1000; ed = t; if (!(oikea > 0)) return;
   // Hitaalla laitteella kuvan tarkkuutta lasketaan portaittain
-  if (oikea < .2) { hidasta += oikea; if (++ruutuja === 60) { if (hidasta / 60 > .024 && tarkkuus > .75) { tarkkuus = Math.max(.75, tarkkuus * .8); koko(); } ruutuja = hidasta = 0; } }
+  if (oikea < .2) { hidasta += oikea; if (++ruutuja === 60) { if (hidasta / 60 > .024 && tarkkuus > .75) { if (LAATU.tarkka && muisti.lue('laatu', 'auto') === 'auto') asetaLaatu('kevyt'); tarkkuus = Math.max(.75, tarkkuus * .8); koko(); } ruutuja = hidasta = 0; } }
   paivita(Math.min(oikea, .1)); R.render(S, K);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { tauko(); ani?.c.suspend(); } else if (tila === 'ajo') ani?.c.resume(); });
@@ -193,6 +194,7 @@ if ($('radat')) RADAT.forEach((r, i) => $('radat').append(el('button', { type: '
 for (const k of RADIOT) for (const e of document.getElementsByName(k)) e.addEventListener('change', () => { asetus[k] = +e.value; tallenna(); K.userData.hyppy = true; naytaAsetukset(); lataaParas(); });
 for (const k of ['herkkyys', 'expo', 'kuollut']) $(k).addEventListener('input', e => { asetus[k] = +e.target.value; $(k + 'Arvo').textContent = asetus[k] + ' %'; tallenna(); aset = { ...aset, herkkyys: asetus.herkkyys }; });
 $('gyro').addEventListener('change', e => { asetus.gyro = e.target.checked; tallenna(); });
+for (const e of document.getElementsByName('laatu')) { e.checked = e.value === muisti.lue('laatu', 'auto'); e.addEventListener('change', () => { muisti.kirjoita('laatu', e.value); asetaLaatu(e.value); rakennaMaailma(asetus.rata); tarkkuus = huippu(); koko(); }); }
 $('aani').addEventListener('change', e => { asetus.aani = e.target.checked; tallenna(); aloitaAani(); });
 $('bAja').addEventListener('click', () => { aloitaAani(); tarkistaOhjain(harjoittele); });
 $('bJatka').addEventListener('click', jatka); $('bLopeta').addEventListener('click', () => valikkoon(muoto === 'harjoitus' ? 'aja' : 'kisa'));
