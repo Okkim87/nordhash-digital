@@ -87,6 +87,8 @@ const G = 9.81, MASSA = 1.6, ETU = .150, TAKA = .135, AKSELI = ETU + TAKA, HITAU
 const LUOKAT = [{ nimi: 'Harjoittelu', huippu: 6, voima: 6.5, palkinto: 1 }, { nimi: 'Kerho', huippu: 9, voima: 10, palkinto: 1.5 }, { nimi: 'Kilpa', huippu: 13, voima: 15, palkinto: 2.2 }];
 const NURKAT = [[.2, .115], [.2, -.115], [-.19, .115], [-.19, -.115]];
 /** Auton varustus: moottori ja pito kertoimina, isk = iskareiden laatu 0–1, vino = vääntyneen tukivarren ohjausvirhe. */
+/** Säädöt −2…2. jousitus: kova sopii tasaiselle, pehmeä epätasaiselle pinnalle. */
+const PERUSSAADOT = { valitys: 0, tasapaino: 0, jousitus: 0, jarrut: 0 };
 const VAKIOAUTO = { teho: 1, veto: 4, herkkyys: 100, gyro: true, moottori: 1, pito: 1, isk: .5, servo: 1, vino: 0, eiPeruutusta: false };
 class Auto {
   constructor(i = 0, sivu = 0) { this.p = {}; this.n = {}; this.nollaa(i, sivu); }
@@ -97,8 +99,8 @@ class Auto {
     projisoi(this.x, this.z, i, 3, this.p); this.s = this.p.s;
   }
   askel(dt, ohj, kaasu, jarru, aset) {
-    const T = LUOKAT[aset.teho], neli = aset.veto === 4, huippu = T.huippu * (1 + (aset.moottori - 1) * .7);
-    const c = Math.cos(this.psi), s = Math.sin(this.psi), p = this.p, nop = Math.abs(this.v), pito = PINTA.pito * aset.pito;
+    const T = LUOKAT[aset.teho], S = aset.saadot ?? PERUSSAADOT, neli = aset.veto === 4, huippu = T.huippu * (1 + (aset.moottori - 1) * .7) * (1 + S.valitys * .04);
+    const c = Math.cos(this.psi), s = Math.sin(this.psi), p = this.p, nop = Math.abs(this.v), pito = PINTA.pito * aset.pito * (1 + S.jousitus * (PINTA.muhku ? -.008 : .008));
     // Servo: kääntyy vajaassa 0,1 sekunnissa ääriasentoon
     let tavoite = ohj * .52 * aset.herkkyys / 100 / (1 + nop * .045) + aset.vino;
     if (aset.gyro && nop > 1.5) { const rT = this.v * tavoite / (AKSELI * (1 + .012 * nop * nop)); tavoite += rajaa((rT - this.r) * .05, -.22, .22) * Math.sign(this.v); }
@@ -107,7 +109,7 @@ class Auto {
     // Jarru muuttuu peruutukseksi vasta, kun auto on pysähtynyt
     if (jarru < .05) this.peruutus = false; else if (this.v < .15 && kaasu < .05) this.peruutus = !aset.eiPeruutusta;
     let moottori = 0, jarrutus = 0;
-    if (kaasu > .02) moottori = kaasu * MASSA * T.voima * aset.moottori * Math.max(0, 1 - this.v / huippu);
+    if (kaasu > .02) moottori = kaasu * MASSA * T.voima * aset.moottori * (1 - S.valitys * .05) * Math.max(0, 1 - this.v / huippu);
     if (jarru > .02) { if (this.peruutus) moottori = -jarru * MASSA * 5 * Math.max(0, 1 + this.v / 2.5); else jarrutus = jarru * MASSA * 13; }
     const vierinta = MASSA * (PINTA.vierinta + (kaasu < .02 ? 1.3 : 0)) * Math.tanh(this.v * 6) + .012 * this.v * nop;
 
@@ -116,8 +118,9 @@ class Auto {
       const siirto = MASSA * this.ax * PAINOP / AKSELI;
       const Ne = Math.max(1, MASSA * G * TAKA / AKSELI - siirto), Nt = Math.max(1, MASSA * G * ETU / AKSELI + siirto);
       const jv = jarrutus * Math.tanh(this.v * 5);
-      let Fe = (neli ? moottori * .48 : 0) - jv * (neli ? .55 : 0), Ft = moottori * (neli ? .52 : 1) - jv * (neli ? .45 : .75);
-      const Me = pito * .97 * Ne, Mt = pito * Nt;
+      const je = .55 + S.jarrut * .06;
+      let Fe = (neli ? moottori * .48 : 0) - jv * (neli ? je : 0), Ft = moottori * (neli ? .52 : 1) - jv * (neli ? 1 - je : .75 - S.jarrut * .08);
+      const Me = pito * (.97 + S.tasapaino * .015) * Ne, Mt = pito * (1 - S.tasapaino * .015) * Nt;
       this.sutii = rajaa(Math.abs(Ft) / Mt - .9, 0, 1);
       Fe = rajaa(Fe, -Me * .92, Me * .92); Ft = rajaa(Ft, -Mt * .92, Mt * .92);
       const vv = Math.max(nop, 1), sg = this.v < -.1 ? -1 : 1;
@@ -147,7 +150,7 @@ class Auto {
     if (this.y <= p.h) {
       if (this.ilmassa && this.vy < maaV - .8) this.isku = Math.min(1, (maaV - this.vy) / 4);
       this.y = p.h; this.vy = Math.min(maaV, 6); this.ilmassa = false;
-    } else if (this.y > p.h + .008 + .012 * aset.isk) this.ilmassa = true;
+    } else if (this.y > p.h + .008 + .012 * aset.isk - S.jousitus * .002) this.ilmassa = true;
     const rinne = Math.atan(p.kalt * (c2 * p.tx + s2 * p.tz));
     if (this.ilmassa) { this.nokkaV += (kaasu * 2.2 - jarru * 5 - this.nokkaV * .6 - this.nokka * 5) * dt; this.nokka += this.nokkaV * dt; }
     else { const e = this.nokka; this.nokka += (rinne - this.nokka) * Math.min(1, 28 * dt); this.nokkaV = lerp(this.nokkaV, rajaa((this.nokka - e) / dt, -1.5, 1.5), .1); }
