@@ -30,7 +30,7 @@ class Sivu(HTMLParser):
 
 
 sivut = {}
-for p in [*JUURI.glob("*.html"), JUURI / "peli/index.html", JUURI / "koko/index.html"]:
+for p in [*JUURI.glob("*.html"), JUURI / "peli/index.html", JUURI / "koko/index.html", JUURI / "katso/index.html"]:
     s = Sivu()
     s.feed(p.read_text(encoding="utf-8"))
     assert s.h1 == 1, f"{p.name}: h1-otsikoita {s.h1}"
