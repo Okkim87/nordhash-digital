@@ -4,15 +4,19 @@ const R = new THREE.WebGLRenderer({ canvas: $('kuva'), antialias: true, powerPre
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 const S = new THREE.Scene(); S.background = new THREE.Color('#e9dcc4');
 const K = new THREE.PerspectiveCamera(55, 1, .04, 170);
-{ // Pieni valohuone heijastuksia varten
-  const h = new THREE.Scene(), l = (w, x, y, z, v) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...w), new THREE.MeshBasicMaterial({ color: new THREE.Color(v, v, v * .95) })); m.position.set(x, y, z); h.add(m); };
-  h.background = new THREE.Color('#7d6a54'); for (let i = -2; i < 3; i++) l([1.2, .1, 7], i * 3, 5, 0, 7); l([14, 3, .1], 0, 3, -7, 4); l([20, .1, 20], 0, -2, 0, .12);
-  S.environment = new THREE.PMREMGenerator(R).fromScene(h, .03).texture;
-}
 const taivasValo = new THREE.HemisphereLight('#fff6e6', '#8a6a4c', .9); S.add(taivasValo);
 const aur = new THREE.DirectionalLight('#fff1da', 2.3); aur.castShadow = true; aur.shadow.mapSize.set(1024, 1024);
 Object.assign(aur.shadow.camera, { left: -4.5, right: 4.5, top: 4.5, bottom: -4.5, near: 1, far: 26 }); aur.shadow.bias = -.0006; aur.shadow.normalBias = .01; S.add(aur, aur.target);
+/* Kuvan laatu: tarkka tai kevyt. Automaattinen valitsee kosketuslaitteelle kevyen. */
+const LAATU = { tarkka: true, maarita(v) { this.tarkka = v === 'tarkka' || v !== 'kevyt' && !matchMedia('(pointer:coarse)').matches; const k = this.tarkka ? 2048 : 1024; if (aur.shadow.mapSize.x !== k) { aur.shadow.mapSize.set(k, k); aur.shadow.map?.dispose(); aur.shadow.map = null; } } };
+LAATU.maarita(muisti.lue('laatu', 'auto'));
 let maa = new THREE.Group(); S.add(maa); let LAVAZ = 11;
+/** Heijastukset kuvataan valmiista radasta, joten maalipinta ja metalli peilaavat oikeaa salia tai metsää. */
+const heijastin = new THREE.PMREMGenerator(R); let heijastus = null;
+function kuvaaHeijastus() {
+  const h = new THREE.Scene(), y = maa.position.y; h.background = S.background; h.fog = S.fog; h.add(maa, taivasValo.clone()); const v = aur.clone(); v.castShadow = false; h.add(v, v.target); maa.position.y = -.35; maa.updateMatrixWorld(true);
+  heijastus?.dispose(); heijastus = heijastin.fromScene(h, .012, .1, 160); S.environment = heijastus.texture; maa.position.y = y; S.add(maa);
+}
 const mat = (color, roughness = .8, lisa = {}) => new THREE.MeshStandardMaterial({ color, roughness, envMapIntensity: .55, ...lisa });
 let siemen = 7; const arpa = () => (siemen = siemen * 16807 % 2147483647) / 2147483647;
 function piirros(w, h, fn, toisto) {
@@ -24,6 +28,25 @@ const nukka = (vari, haj) => piirros(256, 256, (g, w, h) => {
   g.fillStyle = vari; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 15000; i++) { g.fillStyle = arpa() < .5 ? `rgba(0,0,0,${haj * arpa()})` : `rgba(255,255,255,${haj * .7 * arpa()})`; g.fillRect(arpa() * w, arpa() * h, 1.6, 1.6); }
 }, [1, 1]);
+/** Normaalikartta korkeuskuvasta (harmaasävyt 0–255, reunat jatkuvat saumatta). */
+function normaalit(kork, w, voima) {
+  const c = document.createElement('canvas'); c.width = c.height = w; const g = c.getContext('2d'), d = g.createImageData(w, w), H = (x, y) => kork[((y + w) % w) * w + (x + w) % w];
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const nx = (H(x - 1, y) - H(x + 1, y)) * voima, ny = (H(x, y + 1) - H(x, y - 1)) * voima, l = 1 / Math.hypot(nx, ny, 1), i = (y * w + x) * 4; d.data[i] = (nx * l * .5 + .5) * 255; d.data[i + 1] = (ny * l * .5 + .5) * 255; d.data[i + 2] = (l * .5 + .5) * 255; d.data[i + 3] = 255; }
+  g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+/** Neulahuopamatto: lyhyitä kuituja eri suuntiin. Palauttaa väri- ja normaalikartan. */
+function huopa(vari, w = LAATU.tarkka ? 1024 : 512) {
+  const k = new Float32Array(w * w).fill(.45), c = new THREE.Color(vari).convertLinearToSRGB(), n = w * w / 9;
+  for (let i = 0; i < n; i++) { let x = arpa() * w, y = arpa() * w; const a = arpa() * 6.28, p = 3 + arpa() * 9, v = arpa(), dx = Math.cos(a), dy = Math.sin(a); for (let q = 0; q < p; q++) { const j = ((y | 0) % w + w) % w * w + ((x | 0) % w + w) % w; k[j] = k[j] * .35 + v * .65; x += dx; y += dy; } }
+  const cv = document.createElement('canvas'); cv.width = cv.height = w; const g = cv.getContext('2d'), d = g.createImageData(w, w);
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const i = y * w + x, l = Math.sin(x / w * 6.283) * Math.sin(y / w * 12.566) * .03 + Math.sin(x / w * 18.85 + 1) * Math.cos(y / w * 6.283) * .025, v = .62 + k[i] * .76 + l; d.data[i * 4] = c.r * 255 * v; d.data[i * 4 + 1] = c.g * 255 * v; d.data[i * 4 + 2] = c.b * 255 * v; d.data[i * 4 + 3] = 255; }
+  g.putImageData(d, 0, 0); const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 16;
+  return { map, normalMap: LAATU.tarkka ? normaalit(k, w, 1.5) : null };
+}
+const huopaMat = (vari, toistoX, toistoY) => { const h = huopa(vari); for (const t of [h.map, h.normalMap]) t?.repeat.set(toistoX, toistoY); return new THREE.MeshStandardMaterial({ ...h, roughness: .97, envMapIntensity: .8 }); };
+/** Pehmeä tumma liukuma seinän ja reunan juuressa. */
+const liukuma = (h = 64) => piirros(4, h, (g, w, k) => { const l = g.createLinearGradient(0, 0, 0, k); l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(.6, 'rgba(0,0,0,.2)'); l.addColorStop(1, 'rgba(0,0,0,.62)'); g.fillStyle = l; g.fillRect(0, 0, w, k); });
+const varjostin = () => new THREE.MeshBasicMaterial({ map: liukuma(), transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1 });
 const lisaa = (geo, m, x = 0, y = 0, z = 0, mihin = maa) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); mihin.add(o); return o; };
 const LAATIKKO = (a, b, c) => new THREE.BoxGeometry(a, b, c);
 
@@ -39,13 +62,13 @@ function rakennaSali() { // Liikuntasali
     const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = k; maa.add(s);
     lisaa(new THREE.PlaneGeometry(w, 9), seina, 0, 4.5, 0, s); lisaa(LAATIKKO(w, 2.2, .08), paneeli, 0, 1.1, 0, s); lisaa(LAATIKKO(w, .07, .12), mat('#8d5f31'), 0, 2.22, 0, s);
     for (let i = -w / 2 + 3; i < w / 2 - 1; i += 4.75) { // yläikkunat
-      lisaa(new THREE.PlaneGeometry(3.6, 2.2), new THREE.MeshBasicMaterial({ color: '#f4fbff' }), i + .4, 6.2, .03, s);
+      lisaa(new THREE.PlaneGeometry(3.6, 2.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.8, 3) }), i + .4, 6.2, .03, s);
       for (const u of [-1.8, -.6, .6, 1.8]) lisaa(LAATIKKO(.08, 2.3, .08), mat('#fff'), i + .4 + u, 6.2, .05, s);
       for (const u of [-1.12, 1.12]) lisaa(LAATIKKO(3.7, .09, .1), mat('#fff'), i + .4, 6.2 + u, .05, s);
     }
   }
   lisaa(new THREE.PlaneGeometry(44, 30), mat('#d8c7a8'), 0, 9, 0).rotation.x = Math.PI / 2;
-  for (let x = -18; x <= 18; x += 6) { lisaa(LAATIKKO(.35, .6, 30), mat('#a87440'), x, 8.6, 0); lisaa(LAATIKKO(.5, .08, 24), new THREE.MeshBasicMaterial({ color: '#fffdf4' }), x + 3, 8.5, 0); }
+  for (let x = -18; x <= 18; x += 6) { lisaa(LAATIKKO(.35, .6, 30), mat('#a87440'), x, 8.6, 0); lisaa(LAATIKKO(.5, .08, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 8.8, 8.2) }), x + 3, 8.5, 0); }
   // Puolapuut takaseinällä
   const puu = mat('#d9a65e', .55), kuva = new THREE.InstancedMesh(LAATIKKO(1, .045, .045), puu, 14 * 12); const M = new THREE.Matrix4(); let n = 0;
   for (let i = 0; i < 12; i++) { const x = -20 + i * 1.04 + (i > 5 ? 28 : 0); for (let y = 0; y < 14; y++) kuva.setMatrixAt(n++, M.makeTranslation(x, .25 + y * .19, -14.75)); for (const u of [-.52, .52]) lisaa(LAATIKKO(.05, 2.9, .16), puu, x + u, 1.45, -14.8); }
@@ -58,6 +81,38 @@ function rakennaSali() { // Liikuntasali
   const sivu = lisaa(new THREE.PlaneGeometry(6.4, 1), new THREE.MeshStandardMaterial({ map: lakana('PIKKURATA', '#c8321f', '#fff') }), 14.2, .5, 0); sivu.rotation.y = -Math.PI / 2;
   const sivu2 = lisaa(new THREE.PlaneGeometry(6.4, 1), sivu.material, -14.2, .5, 0); sivu2.rotation.y = Math.PI / 2;
   rakennaLava(8.5 + 2.9, true);
+}
+/** Kerhohalli: betonilattia, peltiseinät, valaisinrivit ja mainoslaidat radan ympärillä. */
+function rakennaHalli() {
+  const betoni = piirros(1024, 1024, (g, w, h) => {
+    g.fillStyle = '#7f8184'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const x = arpa() * w, y = arpa() * h, r = 20 + arpa() * 120, v = arpa() < .5 ? '30,30,34' : '205,206,208', l = g.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, `rgba(${v},${.05 * arpa()})`); l.addColorStop(1, `rgba(${v},0)`); g.fillStyle = l; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(${arpa() < .5 ? '20,20,22' : '230,230,230'},${arpa() * .12})`; g.fillRect(arpa() * w, arpa() * h, 1.5, 1.5); } g.strokeStyle = 'rgba(35,35,38,.55)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
+  }, [11, 7.5]);
+  const l = lisaa(new THREE.PlaneGeometry(44, 30), mat('#fff', .34, { map: betoni, envMapIntensity: .9 }), 0, -.02, 0); l.rotation.x = -Math.PI / 2; l.receiveShadow = true;
+  // Seinät: profiilipelti ylhäällä, tumma sokkeli alhaalla
+  const pelti = piirros(256, 512, (g, w, h) => { for (let x = 0; x < w; x += 64) { const q = g.createLinearGradient(x, 0, x + 64, 0); for (const [t, c] of [[0, '#aeb4b9'], [.1, '#d9dde0'], [.45, '#cfd4d8'], [.55, '#8f969c'], [.65, '#b9bfc4'], [1, '#aeb4b9']]) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(x, 0, 64, h); } const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, 'rgba(10,12,16,.55)'); v.addColorStop(.45, 'rgba(10,12,16,.08)'); v.addColorStop(1, 'rgba(10,12,16,.25)'); g.fillStyle = v; g.fillRect(0, 0, w, h); });
+  pelti.wrapS = THREE.RepeatWrapping;
+  const sokkeli = mat('#2b3036', .8), lista = mat('#c8321f', .5), palkki = mat('#4b5159', .55, { metalness: .4 }), varjo = varjostin();
+  for (const [w, x, z, k] of [[44, 0, -15, 0], [44, 0, 15, Math.PI], [30, -22, 0, Math.PI / 2], [30, 22, 0, -Math.PI / 2]]) {
+    const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = k; maa.add(s); const t = pelti.clone(); t.repeat.set(w / 1.6, 1); t.needsUpdate = true;
+    lisaa(new THREE.PlaneGeometry(w, 7), mat('#fff', .6, { map: t, metalness: .15 }), 0, 4.5, 0, s); lisaa(LAATIKKO(w, 1.3, .1), sokkeli, 0, .65, 0, s); lisaa(LAATIKKO(w, .1, .12), lista, 0, 1.32, 0, s);
+    for (let i = -w / 2; i <= w / 2; i += 5.5) lisaa(LAATIKKO(.24, 8, .3), palkki, i, 4, .1, s); const v = lisaa(new THREE.PlaneGeometry(w, .9), varjo, 0, -.012, .45, s); v.rotation.x = -Math.PI / 2; v.rotation.z = Math.PI;
+    for (let i = -w / 2 + 2.75; i < w / 2; i += 11) lisaa(new THREE.PlaneGeometry(4.2, .95), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.95, 2.3) }), i, 5.9, .06, s);
+  }
+  // Katto: ristikot ja valaisinputket
+  lisaa(new THREE.PlaneGeometry(44, 30), mat('#3a3f45', .9), 0, 8, 0).rotation.x = Math.PI / 2; const valo = new THREE.MeshBasicMaterial({ color: new THREE.Color(11, 11, 10.6) }), kotelo = mat('#d6d9dc', .5);
+  for (let x = -19.25; x <= 19.5; x += 5.5) { for (const y of [7.7, 6.9]) lisaa(LAATIKKO(.14, .12, 30), palkki, x, y, 0); const n = 20, r = new THREE.InstancedMesh(LAATIKKO(.05, 1.1, .05), palkki, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(); for (let i = 0; i < n; i++) r.setMatrixAt(i, M.compose(new THREE.Vector3(x, 7.3, -14.2 + i * 1.5), q.setFromEuler(new THREE.Euler(i % 2 ? .85 : -.85, 0, 0)), new THREE.Vector3(1, 1, 1))); maa.add(r); }
+  for (let x = -16.5; x <= 17; x += 5.5) for (let z = -11; z <= 11; z += 5.5) { lisaa(LAATIKKO(.34, .09, 3.4), kotelo, x, 6.78, z); lisaa(LAATIKKO(.26, .02, 3.3), valo, x, 6.725, z); }
+  // Mainoslaidat
+  const laita = piirros(2048, 128, (g, w, h) => { [['#15171a', '#fffaf2', 'PIKKURATA'], ['#c8321f', '#fffaf2', 'MATTORATA 1:10'], ['#15171a', '#7fd3cb', 'KERHOHALLI'], ['#fffaf2', '#c8321f', 'PIKKURATA']].forEach(([t, v, s], i) => { g.fillStyle = t; g.fillRect(i * w / 4, 0, w / 4, h); g.fillStyle = v; g.font = '800 84px "Saira Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, (i + .5) * w / 4, h / 2 + 5); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(i * w / 4 - 2, 0, 4, h); }); });
+  laita.wrapS = THREE.RepeatWrapping; const runko = mat('#22262b', .6);
+  for (const [w, x, z, k] of [[27.8, 0, -9, 0], [27.8, 0, 9, Math.PI], [18, -13.9, 0, Math.PI / 2], [18, 13.9, 0, -Math.PI / 2]]) {
+    const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = k; maa.add(s); const t = laita.clone(); t.repeat.set(w / 8.6, 1); t.needsUpdate = true;
+    lisaa(new THREE.PlaneGeometry(w, .5), mat('#fff', .42, { map: t }), 0, .27, .022, s).receiveShadow = true; lisaa(LAATIKKO(w, .54, .04), runko, 0, .27, 0, s); lisaa(LAATIKKO(w, .025, .06), mat('#b9bec4', .35, { metalness: .8 }), 0, .55, 0, s); const v = lisaa(new THREE.PlaneGeometry(w, .3), varjo, 0, .001, .17, s); v.rotation.x = -Math.PI / 2; v.rotation.z = Math.PI;
+  }
+  // Varikkopöydät, laukut ja roskakorit takaseinällä
+  for (let i = 0; i < 6; i++) { const x = -16 + i * 6.2; lisaa(LAATIKKO(2.4, .05, .8), mat('#d9dcdf', .5), x, .76, -13.6); for (const u of [-1.1, 1.1]) lisaa(LAATIKKO(.05, .76, .7), palkki, x + u, .38, -13.6); lisaa(LAATIKKO(.55, .32, .35), mat(['#1f5fae', '#22262b', '#c8321f'][i % 3], .5), x - .6, .95, -13.6); lisaa(LAATIKKO(.36, .2, .25), mat('#f2c230', .5), x + .5, .89, -13.6); }
+  rakennaLava(11.4, true);
 }
 /** Kuljettajien lava ja kuskit. */
 function rakennaLava(lz, poydat) {
@@ -101,9 +156,17 @@ function rakennaRata() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
     const o = lisaa(g, material); material.side = THREE.DoubleSide; o.receiveShadow = true; return o;
   };
-  if (pinta === 'matto') { const p = nukka(RATATIETO.id === 'sali' ? '#a53a2a' : '#1f5a6e', .28); p.repeat.set(67, 42); lisaa(LAATIKKO(27.2, .02, 17), mat('#fff', 1, { map: p, envMapIntensity: .15 }), 0, -.012, 0).receiveShadow = true; }
-  nauha(-PUOLI, PUOLI, .003, mat('#fff', 1, { map: nukka(lumi ? '#d3dfe8' : sora ? '#8a6f55' : '#4a4644', lumi ? .1 : .32), envMapIntensity: .15 }));
-  if (!lumi && !sora) for (const u of [-1, 1]) nauha(u * (PUOLI - .15), u * (PUOLI - .11), .006, mat('#f7f2e8', .8));
+  const matto = pinta === 'matto';
+  if (matto) lisaa(LAATIKKO(27.2, .02, 17), huopaMat(RATATIETO.id === 'sali' ? '#8c2f24' : '#17605c', 30, 19), 0, -.012, 0).receiveShadow = true;
+  if (matto) nauha(-PUOLI, PUOLI, .003, huopaMat('#4b4d51', .45, .45));
+  else nauha(-PUOLI, PUOLI, .003, mat('#fff', 1, { map: nukka(lumi ? '#d3dfe8' : '#8a6f55', lumi ? .1 : .32), envMapIntensity: .15 }));
+  if (matto) {
+    for (const u of [-1, 1]) nauha(u * (PUOLI - .16), u * (PUOLI - .11), .006, mat('#f3efe6', .7));
+    // Renkaista tummunut ajolinja ja varjo putkien juuressa
+    const tumma = piirros(128, 256, (g, w, h) => { const d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = y / h * 2 - 1, i = (y * w + x) * 4; d.data[i + 3] = 255 * Math.max(0, .34 * Math.exp(-((t / .42) ** 2)) * (.8 + .2 * Math.sin(y * .9) * Math.sin(y * .37)) * (.93 + arpa() * .1)); } g.putImageData(d, 0, 0); }, [.4, 1 / (PUOLI * 5)]);
+    tumma.offset.y = .5; tumma.wrapT = THREE.ClampToEdgeWrapping; const o = nauha(-PUOLI, PUOLI, .0045, new THREE.MeshBasicMaterial({ map: tumma, transparent: true, depthWrite: false })); o.renderOrder = -1;
+    const juuri = varjostin(); for (const u of [-1, 1]) { const v = nauha(u * (PUOLI - .1), u * PUOLI, .0055, juuri), q = v.geometry.attributes.uv; for (let i = 0; i < q.count; i++) q.setY(i, i % 2 ? 0 : 1); v.renderOrder = -1; }
+  }
   if (lumi || sora) for (const u of [-1, 1]) nauha(u * .16, u * .55, .0045, mat(lumi ? '#b9cbd9' : '#735a44', .95, { transparent: true, opacity: .45 })); // ajettu ura
   // Ramppien kyljet
   { const P = [], I = []; for (const u of [-1, 1]) for (let i = 0; i < N; i++) { const j = mod(i + 1); if (KORK[i] + KORK[j] < .002) continue; const q = P.length / 3; for (const k of [i, j]) { const x = RATA[k][0] - TAN[k][1] * PUOLI * u, z = RATA[k][1] + TAN[k][0] * PUOLI * u; P.push(x, -.02, z, x, KORK[k] + .003, z); } I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
@@ -118,124 +181,37 @@ function rakennaRata() {
   const kyltti = piirros(1024, 96, (g, w, h) => { g.fillStyle = '#c8321f'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 78px "Saira Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LÄHTÖ JA MAALI', w / 2, h / 2 + 5); });
   for (const u of [-1, 1]) lisaa(new THREE.PlaneGeometry(PUOLI * 2 + .3, .22), new THREE.MeshStandardMaterial({ map: kyltti }), u * .032, 1.2, 0, m).rotation.y = u * Math.PI / 2;
   // Reunat: matolla väriputki, soralla salaojaputki, lumella penkka ja aurauskepit
-  const vari = lumi ? ['#f3f8fb', '#f3f8fb', '#e6eff5'] : sora ? ['#26231f', '#e0b325', '#26231f'] : ['#f4f0e8', RATATIETO.id === 'sali' ? '#c8321f' : '#2c8aa6', '#5b5650'];
-  const [valk, pun, panta] = vari.map(c => new THREE.Color(c)), Sg = lumi ? 10 : 8, rx = lumi ? .2 : .045, ry = lumi ? .15 : .045, kesk = lumi ? .1 : 0;
+  const vari = lumi ? ['#f3f8fb', '#f3f8fb', '#e6eff5'] : sora ? ['#26231f', '#e0b325', '#26231f'] : ['#f4f0e8', RATATIETO.id === 'sali' ? '#c8321f' : '#d2401f', '#43464b'];
+  const [valk, pun, panta] = vari.map(c => new THREE.Color(c)), Sg = lumi ? 10 : LAATU.tarkka ? 16 : 8, rx = lumi ? .2 : .045, ry = lumi ? .15 : .045, kesk = lumi ? .1 : 0;
   for (const u of [-1, 1]) {
     const P = [], V = [], Nn = [], I = []; let ed = null, rengas = 0;
-    const lisaaRengas = (i, v) => { const [x, z] = RATA[i], nx = -TAN[i][1] * u, nz = TAN[i][0] * u, mu = lumi ? 1 + .22 * Math.sin(i * .7) * Math.sin(i * .23 + u) * Math.min(1, i / 20, (N - i) / 20) : 1; for (let k = 0; k <= Sg; k++) { const a = k / Sg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); P.push(x + nx * (PUOLI + kesk + c * rx), KORK[i] + (lumi ? 0 : .042) + s * ry * mu, z + nz * (PUOLI + kesk + c * rx)); Nn.push(nx * c, s, nz * c); V.push(v.r, v.g, v.b); } return rengas++; };
+    const lisaaRengas = (i, v, sk = 1) => { const [x, z] = RATA[i], nx = -TAN[i][1] * u, nz = TAN[i][0] * u, mu = lumi ? 1 + .22 * Math.sin(i * .7) * Math.sin(i * .23 + u) * Math.min(1, i / 20, (N - i) / 20) : 1; for (let k = 0; k <= Sg; k++) { const a = k / Sg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); P.push(x + nx * (PUOLI + kesk + c * rx * sk), KORK[i] + (lumi ? 0 : .042) + s * ry * mu * sk, z + nz * (PUOLI + kesk + c * rx * sk)); Nn.push(nx * c, s, nz * c); V.push(v.r, v.g, v.b); } return rengas++; };
     for (let k = 0; k < N; k++) {
-      const v = k % 12 === 0 ? panta : Math.floor(k / 12) % 4 === 0 ? pun : valk, a = ed && ed.v === v ? ed.r : lisaaRengas(k, v), b = lisaaRengas(mod(k + 1), v); ed = { v, r: b };
+      const v = k % 12 === 0 ? panta : Math.floor(k / 12) % 4 === 0 ? pun : valk, sk = v === panta && !lumi ? 1.07 : 1, a = ed && ed.v === v ? ed.r : lisaaRengas(k, v, sk), b = lisaaRengas(mod(k + 1), v, sk); ed = { v, r: b };
       for (let q = 0; q < Sg; q++) { const A = a * (Sg + 1) + q, Bb = b * (Sg + 1) + q; u < 0 ? I.push(A, A + 1, Bb, A + 1, Bb + 1, Bb) : I.push(A, Bb, A + 1, A + 1, Bb, Bb + 1); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I);
-    const o = lisaa(g, mat('#fff', lumi ? .9 : sora ? .6 : .35, { vertexColors: true })); o.castShadow = o.receiveShadow = true;
+    const o = lisaa(g, mat('#fff', lumi ? .9 : sora ? .6 : .26, { vertexColors: true, envMapIntensity: matto ? .9 : .55 })); o.castShadow = o.receiveShadow = true;
   }
   if (lumi) { const kpl = Math.floor(N / 28), k = new THREE.InstancedMesh(new THREE.CylinderGeometry(.012, .012, .7, 6), mat('#e8641b', .6), kpl * 2), M = new THREE.Matrix4(); let n = 0; for (let q = 0; q < kpl; q++) for (const u of [-1, 1]) { const i = q * 28; k.setMatrixAt(n++, M.makeTranslation(RATA[i][0] - TAN[i][1] * u * (PUOLI + .16), .38, RATA[i][1] + TAN[i][0] * u * (PUOLI + .16))); } k.castShadow = true; maa.add(k); }
 }
 /** Purkaa vanhan radan ja rakentaa valitun. */
 function rakennaMaailma(nro) {
-  maa.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); S.remove(maa); maa = new THREE.Group(); S.add(maa); siemen = 7;
+  maa.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.normalMap?.dispose(); o.material.dispose(); } }); S.remove(maa); maa = new THREE.Group(); S.add(maa); siemen = 7;
   asetaRata(nro); const ulko = RATATIETO.pinta !== 'matto', lumi = RATATIETO.pinta === 'lumi';
   S.fog = ulko ? new THREE.Fog(lumi ? '#eadbd2' : '#dfe8ea', 30, 120) : null;
   taivasValo.color.set(lumi ? '#dbe9fb' : '#fff6e6'); taivasValo.groundColor.set(lumi ? '#a9bccb' : '#8a6a4c'); taivasValo.intensity = lumi ? .75 : .9;
   aur.color.set(lumi ? '#ffd9b0' : '#fff1da'); aur.intensity = lumi ? 1.9 : 2.3; R.toneMappingExposure = lumi ? 1.18 : 1.05;
-  ulko ? rakennaUlko() : rakennaSali(); rakennaRata(); jaljet.nollaa(); hiutaleet.visible = lumi;
+  if (!ulko) { taivasValo.color.set('#f4f6ff'); taivasValo.groundColor.set('#6d6a66'); taivasValo.intensity = 1.5; aur.color.set('#fff6ea'); aur.intensity = 2.2; R.toneMappingExposure = 1.12; }
+  ulko ? rakennaUlko() : RATATIETO.id === 'kerho' ? rakennaHalli() : rakennaSali(); rakennaRata(); jaljet.nollaa(); hiutaleet.visible = lumi; kuvaaHeijastus();
 }
 /* Pehmeä kosketusvarjo pyörien ja pohjan alla. Se kiinnittää auton pintaan myös vastavalossa. */
 const kosketusvarjo = (() => {
   const c = document.createElement('canvas'); c.width = 128; c.height = 96; const g = c.getContext('2d');
   const laikka = (x, y, rx, ry, a) => { g.save(); g.translate(x, y); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(0,0,0,${a})`); q.addColorStop(.45, `rgba(0,0,0,${a * .7})`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
-  const px = x => 64 + x * 250, py = z => 48 + z * 250; laikka(64, 48, 52, 26, .4); for (const x of [ETU, -TAKA]) for (const u of [-1, 1]) laikka(px(x), py(u * .105), 13, 11, .85);
+  const px = x => 64 + x * 250, py = z => 48 + z * 250; laikka(64, 48, 52, 26, .4); for (const x of [ETU, -TAKA]) for (const u of [-1, 1]) laikka(px(x), py(u * .107), 13, 11, .9);
   return { muoto: new THREE.PlaneGeometry(128 / 250, 96 / 250), pinta: new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }) };
 })();
-/** Buggyn malli. Keula osoittaa +x-suuntaan, y = 0 on maton pinta. */
-function teeAuto(haamu, vari = '#ef7a1a', numero = '8') {
-  const kaikki = new THREE.Group(), kori = new THREE.Group(); kaikki.add(kori);
-  const hm = haamu && new THREE.MeshBasicMaterial({ color: '#2f7fd0', transparent: true, opacity: .3, depthWrite: false });
-  const M = (...a) => hm || mat(...a);
-  const L = (g, m, x, y, z, k = kori) => { const o = lisaa(g, m, x, y, z, k); o.castShadow = !haamu; return o; };
-  const musta = M('#1b1b1d', .5), hiili = M('#2b2b2f', .35), metalli = M('#d5d8dc', .25, { metalness: .9, envMapIntensity: 1 });
-  const maali = M(vari, .22, { metalness: .15, envMapIntensity: 1.1 }), valkoinen = M('#fbf6ec', .3);
-  L(LAATIKKO(.36, .006, .085), hiili, .005, .024, 0);
-  // Kori: tiheä pinta profiilien välillä, maalaus piirretty kuvana (vaaka = pituus, pysty = ympäri)
-  const PROF = [[-.168, .028, .016, .032, .056], [-.13, .05, .03, .028, .08], [-.06, .062, .036, .027, .104], [-.01, .064, .036, .027, .112], [.04, .056, .031, .027, .1], [.09, .042, .026, .028, .073], [.15, .03, .02, .03, .056], [.2, .019, .013, .034, .045]];
-  {
-    const pit = 48, ymp = 32, P = [], U = [], I = [], cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
-    for (let i = 0; i <= pit; i++) {
-      const f = i / pit * (PROF.length - 1), k = Math.min(PROF.length - 2, Math.floor(f)), t = f - k, q = [0, 1, 2, 3, 4].map(n => cr(PROF[Math.max(0, k - 1)][n], PROF[k][n], PROF[k + 1][n], PROF[Math.min(PROF.length - 1, k + 2)][n], t));
-      for (let j = 0; j <= ymp; j++) { // superellipsi: kylki pysty, katto kaareva
-        const w = j / ymp * Math.PI, c = Math.cos(w), sn = Math.sin(w), lev = lerp(q[1], q[2], sn ** 3);
-        P.push(q[0], q[3] + (q[4] - q[3]) * sn ** .75, -Math.sign(c) * Math.abs(c) ** .6 * lev * (1 + .25 * (1 - Math.abs(c)))); U.push(i / pit, j / ymp);
-      }
-    }
-    for (let i = 0; i < pit; i++) for (let j = 0; j < ymp; j++) { const q = i * (ymp + 1) + j; I.push(q, q + 1, q + ymp + 1, q + 1, q + ymp + 2, q + ymp + 1); }
-    for (const e of [0, pit]) for (let j = 1; j < ymp; j++) { const q = e * (ymp + 1); I.push(q, q + j, q + j + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
-    let m = hm;
-    if (!haamu) {
-      const maalaus = piirros(1024, 512, (g, w, h) => {
-        const kuvio = (vari, ...p) => { g.fillStyle = vari; for (const pp of [0, 1]) { g.beginPath(); p.forEach(([x, y], i) => { const Y = (pp ? 1 - y : y) * h; i ? g.lineTo(x * w, Y) : g.moveTo(x * w, Y); }); g.closePath(); g.fill(); } };
-        g.fillStyle = vari; g.fillRect(0, 0, w, h);
-        kuvio('#fbf6ec', [0, .5], [0, .455], [1, .42], [1, .5]);                              // keskiraita
-        kuvio('#fbf6ec', [0, .14], [.35, .1], [.8, .2], [1, .26], [1, .2], [.8, .13], [.35, .03], [0, .06]); // kylkiraita
-        kuvio('#15181d', [.29, .27], [.335, .39], [.5, .39], [.51, .22]);                      // sivulasi
-        kuvio('#15181d', [.535, .21], [.525, .5], [.655, .5], [.665, .3]);                     // tuulilasi
-        g.font = '800 74px "Saira Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1d1714';
-        for (const [y, k] of [[.8, 0], [.2, Math.PI]]) { g.save(); g.translate(.175 * w, y * h); g.rotate(k); g.scale(1, 1.1); g.fillText(numero, 0, 0); g.restore(); }
-      });
-      m = mat('#fff', .24, { map: maalaus, metalness: .05, envMapIntensity: 1 });
-    }
-    m.side = THREE.DoubleSide; L(g, m, 0, 0, 0);
-  }
-  // Siipi
-  const siipi = new THREE.Group(); siipi.position.set(-.19, .135, 0); siipi.rotation.z = .16; kori.add(siipi);
-  const teksti = haamu ? null : piirros(512, 160, (g, w, h) => { g.fillStyle = '#fbf6ec'; g.fillRect(0, 0, w, h); g.fillStyle = '#c8321f'; g.fillRect(0, h - 26, w, 26); g.fillStyle = '#1d1714'; g.font = '800 92px "Saira Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PIKKURATA', w / 2, 68); });
-  L(LAATIKKO(.062, .004, .17), valkoinen, 0, 0, 0, siipi);
-  if (teksti) { const t = L(new THREE.PlaneGeometry(.17, .062), new THREE.MeshStandardMaterial({ map: teksti, roughness: .4 }), 0, .0026, 0, siipi); t.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); t.castShadow = false; }
-  for (const u of [-1, 1]) L(LAATIKKO(.078, .036, .003), maali, 0, .003, u * .086, siipi);
-  L(LAATIKKO(.004, .014, .17), valkoinen, -.031, .008, 0, siipi);
-  const tolpat = []; for (const u of [-.022, .022]) { const o = L(LAATIKKO(.006, .07, .005), musta, -.172, .103, u); o.rotation.z = .35; tolpat.push(o); }
-  // Iskaritornit, iskarit ja tukivarret
-  const pyorat = [], jousi = M('#c8321f', .4);
-  for (const [x, e] of [[ETU, 1], [-TAKA, -1]]) {
-    L(LAATIKKO(.004, .016, .078), hiili, x - e * .004, .1, 0); for (const u of [-1, 1]) { const o = L(LAATIKKO(.004, .05, .012), hiili, x - e * .004, .078, u * .024); o.rotation.x = u * .32; }
-    for (const u of [-1, 1]) {
-      const v = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), o = L(new THREE.CylinderGeometry(r, r, d.length(), 10), m, 0, 0, 0); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return o; };
-      const V3 = (a, b, c) => new THREE.Vector3(a, b, c), yla = V3(x + e * .004, .103, u * .034), ala = V3(x + e * .004, .036, u * .074);
-      v(yla, ala, .0028, metalli); v(yla, V3(x + e * .004, .072, u * .0525), .0074, metalli);
-      for (let q = 0; q < 6; q++) { const o = L(new THREE.TorusGeometry(.0078, .0012, 5, 12), jousi, 0, 0, 0); o.position.lerpVectors(yla, ala, .42 + q * .085); o.quaternion.setFromUnitVectors(V3(0, 0, 1), V3().subVectors(ala, yla).normalize()); }
-      v(V3(x - .02, .03, u * .03), V3(x, .034, u * .088), .0045, musta); v(V3(x + .02, .03, u * .03), V3(x, .034, u * .088), .0045, musta); v(V3(x - e * .01, .056, u * .035), V3(x, .056, u * .086), .0022, metalli);
-      // Pyörä: rengas, valkoinen vanne ja nappulat
-      const napa = new THREE.Group(); napa.position.set(x, .042, u * .105); kaikki.add(napa); const pyora = new THREE.Group(); napa.add(pyora);
-      const lev = e > 0 ? .034 : .042, profiili = [[.028, -.5], [.036, -.5], [.0395, -.36], [.0395, .36], [.036, .5], [.028, .5]].map(q => new THREE.Vector2(q[0], q[1] * lev));
-      const r = L(new THREE.LatheGeometry(profiili, 28), M('#201f20', .92), 0, 0, 0, pyora); r.rotation.x = Math.PI / 2; r.material.side = THREE.DoubleSide;
-      const vanne = L(new THREE.LatheGeometry([[.003, .3], [.02, .34], [.026, .46], [.0285, .5]].map(q => new THREE.Vector2(q[0], q[1] * lev * u)), 24), valkoinen, 0, 0, 0, pyora); vanne.rotation.x = Math.PI / 2; valkoinen.side = THREE.DoubleSide;
-      const sisus = L(new THREE.CircleGeometry(.029, 20), musta, 0, 0, -u * lev * .2, pyora); if (u > 0) sisus.rotation.y = Math.PI;
-      const mutt = L(new THREE.CylinderGeometry(.0055, .0055, .01, 6), jousi, 0, 0, u * lev * .36, pyora); mutt.rotation.x = Math.PI / 2;
-      for (let q = 0; q < 5; q++) { const a = q / 5 * Math.PI * 2, o = L(new THREE.CircleGeometry(.0032, 8), musta, Math.cos(a) * .017, Math.sin(a) * .017, u * lev * .352, pyora); if (u < 0) o.rotation.y = Math.PI; }
-      if (!haamu) { const nn = 26, n = new THREE.InstancedMesh(LAATIKKO(.004, .0042, .0042), M('#161516', .95), nn * 5), A = new THREE.Object3D(); let c = 0; for (let q = 0; q < nn; q++) for (let w = 0; w < 5; w++) { const a = (q + (w % 2) * .5) / nn * Math.PI * 2; A.position.set(Math.cos(a) * .0414, Math.sin(a) * .0414, (w - 2) * lev * .165); A.rotation.set(0, 0, a); A.updateMatrix(); n.setMatrixAt(c++, A.matrix); } pyora.add(n); }
-      pyorat.push({ napa, pyora, etu: e > 0, u });
-    }
-  }
-  const puskuri = L(LAATIKKO(.018, .008, .1), musta, .212, .028, 0); puskuri.rotation.z = .3;
-  const ant = L(new THREE.CylinderGeometry(.0009, .0009, .12, 4), musta, -.08, .15, -.03); ant.rotation.z = .2;
-  const varjo = haamu ? null : lisaa(kosketusvarjo.muoto, kosketusvarjo.pinta, 0, .001, 0, kaikki); if (varjo) { varjo.rotation.x = -Math.PI / 2; varjo.renderOrder = 1; }
-  S.add(kaikki); kaikki.rotation.order = 'YZX';
-  return { kaikki, varjo, kori, pyorat, siipi, tolpat, jousi: 0, jousiV: 0 };
-}
-/** Sulauttaa ryhmän osat yhdeksi verkoksi, jotta monta autoa pyörii puhelimessakin. */
-function sulauta(ryhma) {
-  ryhma.updateMatrixWorld(true); const kanta = new THREE.Matrix4().copy(ryhma.matrixWorld).invert(), P = [], Nn = [], V = [], kuvat = [], v = new THREE.Vector3(), M = new THREE.Matrix4(), NM = new THREE.Matrix3();
-  ryhma.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh) return; M.multiplyMatrices(kanta, o.matrixWorld); NM.getNormalMatrix(M);
-    if (o.material.map) { const k = new THREE.Mesh(o.geometry, o.material); M.decompose(k.position, k.quaternion, k.scale); k.castShadow = o.castShadow; kuvat.push(k); return; }
-    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = g.attributes.position, n = g.attributes.normal, c = o.material.color;
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); P.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(NM).normalize(); Nn.push(v.x, v.y, v.z); V.push(c.r, c.g, c.b); }
-  });
-  const g = new THREE.BufferGeometry(); for (const [n, a] of [['position', P], ['normal', Nn], ['color', V]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3));
-  ryhma.clear(); const m = new THREE.Mesh(g, mat('#fff', .5, { vertexColors: true, side: THREE.DoubleSide })); m.castShadow = true; ryhma.add(m, ...kuvat);
-}
-function teeVastustaja(vari, numero) { const m = teeAuto(false, vari, numero); S.remove(m.kaikki); for (const p of m.pyorat) sulauta(p.pyora); sulauta(m.kori); S.add(m.kaikki); m.sulautettu = true; return m; }
 function asetaAuto(m, a, dt) {
   m.kaikki.position.set(a.x, a.y + .004, a.z); m.kaikki.rotation.set(a.kall, -a.psi, a.nokka);
   if (m.varjo) m.varjo.visible = !a.ilmassa;
