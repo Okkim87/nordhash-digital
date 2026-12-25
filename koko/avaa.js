@@ -36,8 +36,9 @@
   }
 
   document.getElementById('lomake').addEventListener('submit', e => { e.preventDefault(); avaa(siisti(kentta.value)); });
-  const linkista = siisti(location.hash.slice(1));
-  if (location.hash) history.replaceState(null, '', location.pathname);
+  // #aja-ABCDE on nettikisan huone, ei avauskoodi. Se jää osoitteeseen pelin luettavaksi.
+  const huone = /^#(aja|katso)-/i.test(location.hash), linkista = huone ? '' : siisti(location.hash.slice(1));
+  if (location.hash && !huone) history.replaceState(null, '', location.pathname);
   const koodi = linkista || muisti.lue();
   if (koodi) { naytaSyotto(false); avaa(koodi); }
 })();

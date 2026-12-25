@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Katso RC-kisoja livenä | Pikkurata</title>
+<meta name="description" content="Seuraa Pikkurata-pelin RC-kisoja livenä selaimessa. Katselu on ilmaista eikä vaadi tiliä.">
+<link rel="canonical" href="https://nordhash.fi/katso/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta name="pikkurata-palvelin" content="">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<style>
+@font-face{font-family:"Saira Condensed";font-weight:500;font-display:swap;src:url(../fonts/saira-condensed-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Saira Condensed";font-weight:700;font-display:swap;src:url(../fonts/saira-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Saira Condensed";font-weight:800;font-display:swap;src:url(../fonts/saira-condensed-latin-800-normal.woff2) format("woff2")}
+:root{color-scheme:light;--puna:#c8321f;--muste:#1d1714;--paperi:#fffaf2;--puu:#e2b877;--haalea:#6b5d52}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#d9c6a5;color:var(--muste);font:500 17px/1.4 "Saira Condensed","Arial Narrow",Arial,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas#kuva{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;min-height:44px;border-radius:8px}
+:focus-visible{outline:3px solid #1b63c6;outline-offset:2px}
+[hidden]{display:none!important}
+
+#valikko{position:fixed;inset:0 auto 0 0;width:min(420px,100%);background:var(--paperi);padding:26px 26px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+h1{font-weight:800;font-size:44px;line-height:1;margin:0;color:var(--puna)}
+#valikko p{margin:0}
+.ala{color:var(--haalea)}
+fieldset{border:0;padding:0;margin:0}
+legend,.nimi{font-weight:700;padding:0;margin-bottom:6px}
+.valinta{display:flex;gap:4px;background:#eee1cd;border-radius:10px;padding:4px}
+.valinta label{flex:1;position:relative;text-align:center}
+.valinta input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.valinta span{display:block;border-radius:7px;padding:9px 4px;line-height:26px;font-weight:700}
+.valinta input:checked+span{background:var(--muste);color:#fff}
+.valinta input:focus-visible+span{outline:3px solid #1b63c6}
+.paa{background:var(--puna);color:#fff;font-weight:800;font-size:26px;min-height:60px;flex:none}
+.paa:hover{background:#ad2817}
+.sivu{background:#eee1cd;font-weight:700;padding:0 16px}
+.sivu:hover{background:#e4d3b8}
+.rivi{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.rivi input[type=checkbox]{width:26px;height:26px;accent-color:var(--puna)}
+input[type=range]{width:100%;height:32px;accent-color:var(--puna)}
+#ohjain{border-top:2px solid var(--muste);padding-top:12px;display:grid;gap:10px}
+#ohjain b{overflow-wrap:anywhere}
+.mittari{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;align-items:center;font-size:15px}
+.mittari i{display:block;height:12px;background:#eee1cd;border-radius:3px;position:relative;overflow:hidden}
+.mittari i::before{content:"";position:absolute;top:0;bottom:0;background:var(--puna);left:var(--a,0%);width:var(--l,0%)}
+.varoitus{background:#ffe2b8;padding:10px 12px;border-radius:8px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;line-height:44px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0}
+dt{font-weight:700}dd{margin:0}
+
+#nayttö,.napit,#ajat{pointer-events:none}
+#ajat{position:fixed;left:14px;top:12px;background:var(--muste);color:#fff;border-radius:10px;padding:8px 16px 10px;min-width:172px;font-variant-numeric:tabular-nums}
+#aika{font-weight:800;font-size:42px;line-height:1.05}
+#ajat table{border-collapse:collapse;font-size:17px;width:100%}
+#ajat td{padding:0}#ajat td+td{text-align:right;font-weight:700}
+#ero{font-weight:800;font-size:20px;min-height:26px}
+#ero.hyva{color:#7fd6ff}#ero.huono{color:#ff9a7f}
+.napit{position:fixed;right:12px;top:12px;display:flex;gap:8px}
+.napit button{pointer-events:auto;background:var(--paperi);font-weight:700;padding:0 14px}
+#kartta{position:fixed;right:12px;top:66px;width:170px;height:108px;pointer-events:none}
+#nopeus{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);background:var(--muste);color:#fff;border-radius:10px;padding:2px 16px;font-weight:800;font-size:30px;font-variant-numeric:tabular-nums;pointer-events:none}
+#nopeus small{font-size:15px;font-weight:500}
+#viesti{z-index:5;position:fixed;left:50%;top:22%;transform:translateX(-50%);background:var(--puna);color:#fff;border-radius:10px;padding:8px 22px;font-weight:800;font-size:28px;text-align:center;pointer-events:none;transition:opacity .25s;opacity:0;max-width:92vw}
+.tatti{position:fixed;bottom:16px;touch-action:none;background:rgba(29,23,20,.42);border:2px solid rgba(255,255,255,.7);border-radius:22px}
+.tatti::after{content:"";position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--paperi);transform:translate(var(--x,0),var(--y,0))}
+#tOhj{left:14px;width:min(210px,42vw);height:104px}
+#tKaasu{right:14px;width:104px;height:min(210px,46vh)}
+@media(max-width:600px) and (orientation:portrait){
+ #valikko{inset:auto 0 0 0;width:100%;height:66%;padding:20px 18px}
+ #kartta{width:120px;height:78px}
+ #nopeus{bottom:136px}
+ .napit{flex-wrap:wrap;justify-content:flex-end;max-width:190px}
+ #kartta{top:118px}#viesti{top:29%;font-size:24px;width:max-content}
+}
+@media(max-height:480px){
+ #valikko{padding:14px 20px;gap:10px}h1{font-size:32px}
+ #aika{font-size:32px}#kartta{width:128px;height:82px;top:62px}
+}
+
+#valilehdet{display:flex;gap:2px;border-bottom:2px solid var(--muste);flex:none}
+#valilehdet button{flex:1;background:none;border-radius:8px 8px 0 0;font-weight:700;padding:0 4px}
+#valilehdet button[aria-selected=true]{background:var(--muste);color:#fff}
+.ryhma{display:grid;gap:14px}
+#radat{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#radat button{text-align:left;padding:8px 12px;background:#eee1cd;border-left:10px solid #4a4644;line-height:1.2}
+#radat .sora{border-color:#94704a}#radat .lumi{border-color:#8fb4d0}
+#radat b,#radat span,.osanimi b,.osanimi span,.huone b,.huone span{display:block}
+#radat span{font-size:15px;color:var(--haalea)}
+#radat [aria-pressed=true]{background:var(--muste);color:#fff}#radat [aria-pressed=true] span{color:#d9cbb8}
+.kaksi{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kaksi .paa{font-size:21px;line-height:1.1}
+.pieni{min-height:40px;padding:0 12px;font-size:16px}button:disabled{opacity:.45;cursor:default}
+.raha{white-space:nowrap;font-weight:800;font-size:38px;line-height:1}
+.osa{border-top:1px solid #dccbb0;padding:10px 0;display:grid;gap:6px}.osanimi{line-height:1.2}
+.kunto{position:relative;height:20px;background:#eee1cd;border-radius:4px;overflow:hidden;font-size:14px;line-height:20px;font-weight:700}
+.kunto i{position:absolute;inset:0 auto 0 0;background:#e9ab4f}.kunto.huono i{background:#e2583f}.kunto span{position:relative;padding-left:8px}
+.osanapit{display:flex;flex-wrap:wrap;gap:6px}
+table.taulu{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.taulu td{padding:5px 6px 5px 0;border-bottom:1px solid #dccbb0}.taulu .mina{font-weight:800;color:var(--puna)}
+h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
+.huone{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;border-top:1px solid #dccbb0;padding:8px 0;line-height:1.2}
+input[type=text]{width:100%;min-height:44px;border:2px solid var(--muste);border-radius:8px;background:#fff;padding:0 12px;user-select:text;-webkit-user-select:text}
+.koodi{font-weight:800;font-size:44px;line-height:1;letter-spacing:.08em}
+#nPelaajat,#jarjestys{list-style:none;margin:0;padding:0}#nPelaajat i,#jarjestys i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px}
+#jarjestys{font-size:16px;line-height:1.35;margin-top:4px}#jarjestys .mina{font-weight:800}
+#valot{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:10px;background:#15110f;border-radius:14px;padding:12px;pointer-events:none}
+#valot i{width:44px;height:44px;border-radius:50%;background:#3a2f2b}#valot .puna{background:#ff3b24}#valot .vihrea{background:#36d15b}
+.dialogi{position:fixed;inset:0;background:rgba(29,23,20,.72);display:grid;place-items:center;padding:16px;overflow:auto;z-index:4}
+.dialogi>div{background:var(--paperi);border-radius:14px;padding:24px;width:min(440px,100%);display:grid;gap:14px}.dialogi p{margin:0}.dialogi progress{width:100%;height:12px;accent-color:var(--puna)}
+#kalib{z-index:6}.dialogi .mittari i{height:20px}
+#vmLista{margin:0;padding:0;list-style:none;display:grid;gap:8px}#vmLista b{display:block;color:var(--puna)}#vmKartta{width:100%;max-width:340px}#vmTeksti,#vmIhanne,#sVastaus,#viikko p{margin:0}#viikko p:empty{display:none}#sVastaus:empty{display:none}#sLista .rivi{font-size:15px}
+#valikko.tauolla [data-lehdet]:not([data-lehdet~=ohjain]){display:none}
+@media(max-height:480px),(max-width:600px){#jarjestys{display:none}#valot i{width:32px;height:32px}}
+.linkki{display:grid;place-items:center;text-align:center;text-decoration:none;color:inherit;border-radius:8px;min-height:52px}
+</style>
+</head>
+<body>
+<canvas id="kuva" aria-label="Pelinäkymä"></canvas>
+
+<div id="hud" hidden>
+  <div id="ajat">
+    <div id="aika">0.00</div>
+    <div id="ero"></div>
+    <table><tr><td id="h1a">Kierros</td><td id="h1b">–</td></tr><tr><td id="h2a">Edellinen</td><td id="h2b">–</td></tr><tr><td id="h3a">Paras</td><td id="h3b">–</td></tr></table>
+    <ol id="jarjestys"></ol>
+  </div>
+  <div class="napit">
+    <button id="bKam" type="button">Kamera</button>
+    <button id="bNosta" type="button">Nosta</button>
+    <button id="bTauko" type="button">Tauko</button>
+  </div>
+  <canvas id="kartta"></canvas>
+  <div id="valot" hidden><i></i><i></i><i></i></div>
+  <div id="nopeus"><span id="kmh">0</span> <small>km/h</small></div>
+  <div id="kosketus" hidden><div class="tatti" id="tOhj"></div><div class="tatti" id="tKaasu"></div></div>
+</div>
+<div id="viesti" role="status"></div>
+
+<main id="valikko" data-lehti="netti">
+  <div><h1>Pikkurata</h1><p class="ala">Livekatselu</p></div>
+  <div id="valilehdet" hidden></div>
+  <div class="ryhma" data-lehdet="netti">
+    <p>Seuraa RC-kisoja livenä. Katselu on ilmaista, etkä tarvitse tiliä.</p>
+    <p class="varoitus" id="nEi">Livekatselu ei ole vielä auki. Se avautuu, kun pelipalvelin on otettu käyttöön.</p>
+    <div class="ryhma" id="nAuki" hidden>
+      <p id="nTila" class="ala" role="status"></p>
+      <div class="ryhma" id="nAula">
+        <div class="rivi"><b>Avoimet huoneet</b><button class="sivu pieni" id="nPaivita" type="button">Päivitä</button></div><div id="nLista"></div>
+        <div><label class="nimi" for="nKoodiIn">Huonekoodi</label><input type="text" id="nKoodiIn" maxlength="5" autocapitalize="characters" autocomplete="off"></div>
+        <button class="paa" id="nKatso" type="button">Katso kisaa</button>
+      </div>
+      <div class="ryhma" id="nHuone" hidden>
+        <div><span class="nimi">Huonekoodi</span><div class="koodi" id="nKoodi"></div></div><b id="nAsetukset"></b><p id="nOdota"></p>
+        <ul id="nPelaajat"></ul><p class="ala" id="nKatsojia"></p>
+        <button class="sivu" id="nJaa" type="button">Kopioi katselulinkki</button><button class="sivu" id="nPoistu" type="button">Poistu huoneesta</button>
+      </div>
+    </div>
+  </div>
+  <div class="ryhma" data-lehdet="tulos"><h2 id="tulosOts"></h2><table class="taulu" id="tulosTaulu"></table><p id="tulosLisa"></p><button class="paa" id="bHuoneeseen" type="button">Odota seuraavaa kisaa</button></div>
+  <fieldset data-lehdet="netti tulos"><legend>Kamera</legend><div class="valinta"><label><input type="radio" name="kam" value="0"><span>Takaa</span></label><label><input type="radio" name="kam" value="1"><span>Lavalta</span></label><label><input type="radio" name="kam" value="2"><span>Kyydistä</span></label></div></fieldset>
+  <fieldset data-lehdet="netti tulos"><legend>Kuvan laatu</legend><div class="valinta"><label><input type="radio" name="laatu" value="auto"><span>Automaattinen</span></label><label><input type="radio" name="laatu" value="tarkka"><span>Tarkka</span></label><label><input type="radio" name="laatu" value="kevyt"><span>Kevyt</span></label></div></fieldset>
+  <label class="rivi" data-lehdet="netti tulos"><b>Äänet</b><input type="checkbox" id="aani"></label>
+  <a class="sivu linkki" href="../peli/">Aja itse ilmainen demokierros</a>
+</main>
+
+<script src="../peli/three.min.js"></script>
+<script src="../peli/aanet.js"></script>
+<script src="fysiikka.js"></script>
+<script src="maailma.js"></script>
+<script src="auto.js"></script>
+<script src="ohjaimet.js"></script>
+<script src="netti.js"></script>
+<script src="peli.js"></script>
+<script src="kaynnistys.js"></script>
+</body>
+</html>
