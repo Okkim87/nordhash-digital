@@ -84,12 +84,12 @@ dt{font-weight:700}dd{margin:0}
 #valilehdet button{flex:1;background:none;border-radius:8px 8px 0 0;font-weight:700;padding:0 4px}
 #valilehdet button[aria-selected=true]{background:var(--muste);color:#fff}
 .ryhma{display:grid;gap:14px}
-#radat{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#radat button{text-align:left;padding:8px 12px;background:#eee1cd;border-left:10px solid #4a4644;line-height:1.2}
-#radat .sora{border-color:#94704a}#radat .lumi{border-color:#8fb4d0}
-#radat b,#radat span,.osanimi b,.osanimi span,.huone b,.huone span{display:block}
-#radat span{font-size:15px;color:var(--haalea)}
-#radat [aria-pressed=true]{background:var(--muste);color:#fff}#radat [aria-pressed=true] span{color:#d9cbb8}
+#radat,#autot{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#radat button,#autot button{text-align:left;padding:8px 12px;background:#eee1cd;border-left:10px solid #4a4644;line-height:1.2}
+#radat .sora{border-color:#94704a}#radat .lumi{border-color:#8fb4d0}#radat .savi{border-color:#a4623f}#radat .nurmi{border-color:#5f9c45}#radat .asfaltti{border-color:#8b8f94}#autot .maasto{border-color:#94704a}#autot .rata{border-color:#c8321f}#radat [hidden]{display:none}
+#radat b,#radat span,#autot b,#autot span,.osanimi b,.osanimi span,.huone b,.huone span{display:block}
+#radat span,#autot span{font-size:15px;color:var(--haalea)}
+#radat [aria-pressed=true],#autot [aria-pressed=true]{background:var(--muste);color:#fff}#radat [aria-pressed=true] span,#autot [aria-pressed=true] span{color:#d9cbb8}
 .kaksi{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kaksi .paa{font-size:21px;line-height:1.1}
 .pieni{min-height:40px;padding:0 12px;font-size:16px}button:disabled{opacity:.45;cursor:default}
 .raha{white-space:nowrap;font-weight:800;font-size:38px;line-height:1}

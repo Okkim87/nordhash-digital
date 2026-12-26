@@ -80,3 +80,4 @@ footer button{font:inherit;color:var(--muted);background:none;border:0;padding:0
 .palaute textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--dim);border-radius:12px;padding:12px 14px;resize:vertical}
 .palaute .small{margin:0}
 .palaute button{font-family:inherit;background:none;cursor:pointer}
+#autot figure{margin:20px 0}
