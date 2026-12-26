@@ -53,6 +53,24 @@ const varjostin = () => new THREE.MeshBasicMaterial({ map: liukuma(), transparen
 const lisaa = (geo, m, x = 0, y = 0, z = 0, mihin = maa) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); mihin.add(o); return o; };
 const LAATIKKO = (a, b, c) => new THREE.BoxGeometry(a, b, c);
 
+/* Mainokset radan varrella: [pohja, teksti, iso rivi, pieni rivi]. Kun koko peli tulee myyntiin, vaihda hinnan pieni rivi. */
+const HINTA = ['#f2c230', '#1d1714', 'KOKO PELI 14,90 €', 'KERTAMAKSU · TULOSSA MYYNTIIN'];
+const mainokset = () => [['#c8321f', '#fffaf2', 'PIKKURATA', ''], ['#15171a', '#fffaf2', 'NORDHASH.FI', 'AJA SELAIMESSA'], ['#fffaf2', '#c8321f', 'ILMAINEN DEMO', 'NORDHASH.FI'], ['#15171a', '#7fd3cb', RATATIETO.nimi.toUpperCase(), ''],
+  HINTA, ['#1f4f8f', '#fffaf2', 'AJA KAVERIA VASTAAN', 'NETTIKISAT JA OMAT HUONEET'], ['#fffaf2', '#15171a', `${AUTOT.length} AUTOA · ${RADAT.length} RATAA`, 'KOKO PELISSÄ'], ['#1f6f66', '#fffaf2', 'KATSO KISOJA LIVENÄ', 'ILMAISEKSI NORDHASH.FI']];
+/** Piirtää yhden mainoksen. Teksti pienenee, kunnes se mahtuu. */
+function piirraMainos(g, x, y, w, h, [pohja, vari, iso, pieni]) {
+  g.fillStyle = pohja; g.fillRect(x, y, w, h); g.fillStyle = vari; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const rivi = (t, k, ky) => { do g.font = `800 ${k--}px "Saira Condensed","Arial Narrow",Arial`; while (g.measureText(t).width > w * .9); g.fillText(t, x + w / 2, y + h * ky); };
+  if (pieni) { rivi(iso, h * .56, .4); rivi(pieni, h * .29, .8); } else rivi(iso, h * .72, .54);
+}
+/** Iso mainostaulu: logo, demo, hinta ja osoite. */
+const tauluKuva = nro => piirros(1024, 384, (g, w, h) => {
+  const [a, b, c, d] = nro ? [['#1f4f8f', '#fffaf2', 'AJA KAVERIA VASTAAN', ''], ['#1f4f8f', '#f2c230', 'NETTIKISAT PUHELIMELLA JA TIETOKONEELLA', ''], ['#fffaf2', '#c8321f', 'KATSO KISOJA ILMAISEKSI', ''], ['#15171a', '#fffaf2', 'NORDHASH.FI', '']] : [['#c8321f', '#fffaf2', 'PIKKURATA', ''], ['#c8321f', '#ffe2a8', 'RC-AUTOPELI SELAIMEEN', ''], ['#fffaf2', '#c8321f', 'ILMAINEN DEMO', ''], ['#15171a', '#fffaf2', 'NORDHASH.FI', '']];
+  piirraMainos(g, 0, 0, w, h * .42, a); piirraMainos(g, 0, h * .4, w, h * .2, b); if (nro) piirraMainos(g, 0, h * .6, w, h * .2, c); else { piirraMainos(g, 0, h * .6, w / 2, h * .2, c); piirraMainos(g, w / 2, h * .6, w / 2, h * .2, HINTA); } piirraMainos(g, 0, h * .8, w, h * .2, d); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 8; g.strokeRect(0, 0, w, h);
+});
+/** Seinälakanat halleihin ja saliin. */
+const seinalakanat = (y, z, lev) => [[-8.6, 0], [8.6, 1]].forEach(([x, n]) => { lisaa(new THREE.PlaneGeometry(lev, lev * .375), mat('#fff', .85, { map: tauluKuva(n) }), x, y, z); lisaa(LAATIKKO(lev + .1, .06, .06), mat('#3d434a', .5), x, y + lev * .1875 + .03, z); });
+
 function rakennaSali() { // Liikuntasali
   const lattia = piirros(2048, 1400, (g, w, h) => {
     for (let y = 0; y < h; y += 14) for (let x = -arpa() * 300; x < w;) { const l = 160 + arpa() * 220, v = arpa() * 16; g.fillStyle = `rgb(${206 + v},${158 + v},${98 + v * .7})`; g.fillRect(x, y, l, 14); g.fillStyle = 'rgba(80,45,15,.35)'; g.fillRect(x, y, l, 1); g.fillRect(x, y, 1, 14); x += l; }
@@ -82,12 +100,11 @@ function rakennaSali() { // Liikuntasali
   for (let i = 0; i < 12; i++) { const x = -20 + i * 1.04 + (i > 5 ? 28 : 0); for (let y = 0; y < 14; y++) kuva.setMatrixAt(n++, M.makeTranslation(x, .25 + y * .19, -14.75)); for (const u of [-.52, .52]) lisaa(LAATIKKO(.05, 2.9, .16), puu, x + u, 1.45, -14.8); }
   maa.add(kuva);
   // Lakanat
-  const lakana = (teksti, tausta, vari) => piirros(1024, 160, (g, w, h) => { g.fillStyle = tausta; g.fillRect(0, 0, w, h); g.fillStyle = vari; g.font = '800 118px "Saira Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(teksti, w / 2, h / 2 + 8); });
-  const L = [['PIKKURATA', '#c8321f', '#fff'], ['MATTORATA 1:10', '#1d1714', '#fff'], ['PIKKURATA', '#fff', '#c8321f']];
-  L.forEach((q, i) => { const m = new THREE.MeshStandardMaterial({ map: lakana(...q), roughness: .9 }); lisaa(new THREE.PlaneGeometry(6.4, 1), m, -8 + i * 8, .5, -9.1); });
+  const M8 = mainokset(), lakana = q => mat('#fff', .9, { map: piirros(1024, 160, (g, w, h) => piirraMainos(g, 0, 0, w, h, q)) });
+  [M8[0], M8[4], M8[2]].forEach((q, i) => lisaa(new THREE.PlaneGeometry(6.4, 1), lakana(q), -8 + i * 8, .5, -9.1)); seinalakanat(3.7, -14.86, 5);
   for (let x = -11.2; x < 12; x += 3.2) lisaa(LAATIKKO(.05, 1, .05), mat('#444'), x, .5, -9.14);
-  const sivu = lisaa(new THREE.PlaneGeometry(6.4, 1), new THREE.MeshStandardMaterial({ map: lakana('PIKKURATA', '#c8321f', '#fff') }), 14.2, .5, 0); sivu.rotation.y = -Math.PI / 2;
-  const sivu2 = lisaa(new THREE.PlaneGeometry(6.4, 1), sivu.material, -14.2, .5, 0); sivu2.rotation.y = Math.PI / 2;
+  const sivu = lisaa(new THREE.PlaneGeometry(6.4, 1), lakana(M8[1]), 14.2, .5, 0); sivu.rotation.y = -Math.PI / 2;
+  const sivu2 = lisaa(new THREE.PlaneGeometry(6.4, 1), lakana(M8[5]), -14.2, .5, 0); sivu2.rotation.y = Math.PI / 2;
   rakennaLava(8.5 + 2.9, true);
 }
 /** Kerhohalli: betonilattia, peltiseinät, valaisinrivit ja mainoslaidat radan ympärillä. */
@@ -116,10 +133,10 @@ function rakennaHalli() {
   for (let x = -19.25; x <= 19.5; x += 5.5) { for (const y of [7.7, 6.9]) lisaa(LAATIKKO(.14, .12, 30), palkki, x, y, 0); const n = 20, r = new THREE.InstancedMesh(LAATIKKO(.05, 1.1, .05), palkki, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(); for (let i = 0; i < n; i++) r.setMatrixAt(i, M.compose(new THREE.Vector3(x, 7.3, -14.2 + i * 1.5), q.setFromEuler(new THREE.Euler(i % 2 ? .85 : -.85, 0, 0)), new THREE.Vector3(1, 1, 1))); maa.add(r); }
   for (let x = -16.5; x <= 17; x += 5.5) for (let z = -11; z <= 11; z += 5.5) { lisaa(LAATIKKO(.34, .09, 3.4), kotelo, x, 6.78, z); lisaa(LAATIKKO(.26, .02, 3.3), valo, x, 6.725, z); }
   // Mainoslaidat
-  const laita = piirros(2048, 128, (g, w, h) => { [['#15171a', '#fffaf2', 'PIKKURATA'], ['#c8321f', '#fffaf2', { kerho: 'MATTORATA 1:10', sprintti: 'SPRINTTIKISA', savi: 'SAVIRATA' }[RATATIETO.id] ?? 'RC-KISA'], ['#15171a', '#7fd3cb', RATATIETO.nimi.toUpperCase()], ['#fffaf2', '#c8321f', 'PIKKURATA']].forEach(([t, v, s], i) => { g.fillStyle = t; g.fillRect(i * w / 4, 0, w / 4, h); g.fillStyle = v; g.font = '800 84px "Saira Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, (i + .5) * w / 4, h / 2 + 5); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(i * w / 4 - 2, 0, 4, h); }); });
+  const laita = piirros(4096, 128, (g, w, h) => mainokset().forEach((q, i) => { piirraMainos(g, i * w / 8, 0, w / 8, h, q); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(i * w / 8 - 2, 0, 4, h); })); seinalakanat(3.5, -14.6, 5);
   laita.wrapS = THREE.RepeatWrapping; const runko = mat('#22262b', .6);
   for (const [w, x, z, k] of [[27.8, 0, -9, 0], [27.8, 0, 9, Math.PI], [18, -13.9, 0, Math.PI / 2], [18, 13.9, 0, -Math.PI / 2]]) {
-    const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = k; maa.add(s); const t = laita.clone(); t.repeat.set(w / 8.6, 1); t.needsUpdate = true;
+    const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = k; maa.add(s); const t = laita.clone(); t.repeat.set(w / 17.6, 1); t.offset.x = k ? .5 : 0; t.needsUpdate = true;
     lisaa(new THREE.PlaneGeometry(w, .5), mat('#fff', .42, { map: t }), 0, .27, .022, s).receiveShadow = true; lisaa(LAATIKKO(w, .54, .04), runko, 0, .27, 0, s); lisaa(LAATIKKO(w, .025, .06), mat('#b9bec4', .35, { metalness: .8 }), 0, .55, 0, s); const v = lisaa(new THREE.PlaneGeometry(w, .3), varjo, 0, .001, .17, s); v.rotation.x = -Math.PI / 2; v.rotation.z = Math.PI;
   }
   // Nosto-ovi, uloskäynnit, ilmanvaihtoputki ja sammuttimet
@@ -292,9 +309,11 @@ function rakennaEsteet(renkaat) {
 function rakennaLaidat(vainTaka) {
   const W = 3.1, xr = Math.max(...RATA.map(q => Math.abs(q[0]))) + PUOLI + 1.5, zr = Math.max(...RATA.map(q => -q[1])) + PUOLI + 1.1, paikat = [], n = Math.floor(xr * 2 / W);
   for (let i = 0; i < n; i++) paikat.push([(i - (n - 1) / 2) * W, -zr, 0]); if (!vainTaka) for (const u of [-1, 1]) for (let i = 0; i < 5; i++) paikat.push([u * xr, (i - 2.4) * W, -u * Math.PI / 2]);
-  const V = [['#c8321f', '#fffaf2', 'PIKKURATA'], ['#15171a', '#7fd3cb', RATATIETO.nimi.toUpperCase()], ['#fffaf2', '#c8321f', 'PIKKURATA'], ['#1f4f8f', '#fffaf2', 'AJA RC-AUTOA']].map(([t, v, x]) => new THREE.MeshStandardMaterial({ roughness: .85, map: piirros(512, 128, (g, w, h) => { g.fillStyle = t; g.fillRect(0, 0, w, h); g.fillStyle = v; let k = 84; do g.font = `800 ${k -= 4}px "Saira Condensed","Arial Narrow",Arial`; while (g.measureText(x).width > w - 50); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(x, w / 2, h / 2 + 4); const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(255,255,255,.1)'); l.addColorStop(1, 'rgba(40,25,10,.28)'); g.fillStyle = l; g.fillRect(0, 0, w, h); }) }));
-  const T = []; V.forEach((m, k) => { const L = paikat.filter((_, i) => i % 4 === k).map(([x, z, r]) => { const c = Math.cos(r) * W / 2, s = Math.sin(r) * W / 2, y = Math.max(maastonKorkeus(x - c, z + s), maastonKorkeus(x, z), maastonKorkeus(x + c, z - s)); for (const u of [-1, 1]) T.push([x + c * u * .97 - Math.sin(r) * .04, y + .3, z - s * u * .97 - Math.cos(r) * .04, 1]); return [x, y + .42, z, 1, r]; }); kopioi(new THREE.PlaneGeometry(W - .06, .74), m, L); kopioi(LAATIKKO(W - .02, .78, .02).translate(0, 0, -.018), mat('#5c5f63', .8), L, true); });
+  const V = mainokset().map(q => new THREE.MeshStandardMaterial({ roughness: .85, map: piirros(512, 128, (g, w, h) => { piirraMainos(g, 0, 0, w, h, q); const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(255,255,255,.08)'); l.addColorStop(1, 'rgba(40,25,10,.2)'); g.fillStyle = l; g.fillRect(0, 0, w, h); }) }));
+  const T = []; V.forEach((m, k) => { const L = paikat.filter((_, i) => i % 8 === k).map(([x, z, r]) => { const c = Math.cos(r) * W / 2, s = Math.sin(r) * W / 2, y = Math.max(maastonKorkeus(x - c, z + s), maastonKorkeus(x, z), maastonKorkeus(x + c, z - s)); for (const u of [-1, 1]) T.push([x + c * u * .97 - Math.sin(r) * .04, y + .3, z - s * u * .97 - Math.cos(r) * .04, 1]); return [x, y + .42, z, 1, r]; }); kopioi(new THREE.PlaneGeometry(W - .06, .74), m, L); kopioi(LAATIKKO(W - .02, .78, .02).translate(0, 0, -.018), mat('#5c5f63', .8), L, true); });
   kopioi(LAATIKKO(.05, 1.3, .05), mat('#8a8d90', .5, { metalness: .4 }), T);
+  // Isot taulut tolppien päässä laitojen takana
+  const z = -zr - .9, puu = mat('#7a6247', .9); [-7.6, 7.6].forEach((x, n) => { const y = Math.max(maastonKorkeus(x - 2.4, z), maastonKorkeus(x + 2.4, z)); lisaa(new THREE.PlaneGeometry(5.6, 2.1), mat('#fff', .85, { map: tauluKuva(n) }), x, y + 2.25, z + .06); lisaa(LAATIKKO(5.7, 2.2, .08), puu, x, y + 2.25, z).castShadow = true; for (const u of [-2.3, 0, 2.3]) lisaa(LAATIKKO(.14, 3.4, .14), puu, x + u, y + 1.4, z - .1); });
 }
 /** Asuntoautot varikon takana. */
 function rakennaAsuntoautot() {
