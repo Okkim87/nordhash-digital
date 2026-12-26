@@ -55,7 +55,7 @@ const LAATIKKO = (a, b, c) => new THREE.BoxGeometry(a, b, c);
 
 /* Mainokset radan varrella: [pohja, teksti, iso rivi, pieni rivi]. Kun koko peli tulee myyntiin, vaihda hinnan pieni rivi. */
 const HINTA = ['#f2c230', '#1d1714', 'KOKO PELI 14,90 €', 'KERTAMAKSU · TULOSSA MYYNTIIN'];
-const mainokset = () => [['#c8321f', '#fffaf2', 'PIKKURATA', ''], ['#15171a', '#fffaf2', 'NORDHASH.FI', 'AJA SELAIMESSA'], ['#fffaf2', '#c8321f', 'ILMAINEN DEMO', 'NORDHASH.FI'], ['#15171a', '#7fd3cb', RATATIETO.nimi.toUpperCase(), ''],
+const mainokset = () => [['#c8321f', '#fffaf2', 'PIKKURATA', ''], ['#15171a', '#fffaf2', 'NORDHASH.FI', 'AJA SELAIMESSA'], ['#fffaf2', '#c8321f', 'ILMAINEN DEMO 15 MIN', 'NORDHASH.FI'], ['#15171a', '#7fd3cb', RATATIETO.nimi.toUpperCase(), ''],
   HINTA, ['#1f4f8f', '#fffaf2', 'AJA KAVERIA VASTAAN', 'NETTIKISAT JA OMAT HUONEET'], ['#fffaf2', '#15171a', `${AUTOT.length} AUTOA · ${RADAT.length} RATAA`, 'KOKO PELISSÄ'], ['#1f6f66', '#fffaf2', 'KATSO KISOJA LIVENÄ', 'ILMAISEKSI NORDHASH.FI']];
 /** Piirtää yhden mainoksen. Teksti pienenee, kunnes se mahtuu. */
 function piirraMainos(g, x, y, w, h, [pohja, vari, iso, pieni]) {
@@ -65,7 +65,7 @@ function piirraMainos(g, x, y, w, h, [pohja, vari, iso, pieni]) {
 }
 /** Iso mainostaulu: logo, demo, hinta ja osoite. */
 const tauluKuva = nro => piirros(1024, 384, (g, w, h) => {
-  const [a, b, c, d] = nro ? [['#1f4f8f', '#fffaf2', 'AJA KAVERIA VASTAAN', ''], ['#1f4f8f', '#f2c230', 'NETTIKISAT PUHELIMELLA JA TIETOKONEELLA', ''], ['#fffaf2', '#c8321f', 'KATSO KISOJA ILMAISEKSI', ''], ['#15171a', '#fffaf2', 'NORDHASH.FI', '']] : [['#c8321f', '#fffaf2', 'PIKKURATA', ''], ['#c8321f', '#ffe2a8', 'RC-AUTOPELI SELAIMEEN', ''], ['#fffaf2', '#c8321f', 'ILMAINEN DEMO', ''], ['#15171a', '#fffaf2', 'NORDHASH.FI', '']];
+  const [a, b, c, d] = nro ? [['#1f4f8f', '#fffaf2', 'AJA KAVERIA VASTAAN', ''], ['#1f4f8f', '#f2c230', 'NETTIKISAT PUHELIMELLA JA TIETOKONEELLA', ''], ['#fffaf2', '#c8321f', 'KATSO KISOJA ILMAISEKSI', ''], ['#15171a', '#fffaf2', 'NORDHASH.FI', '']] : [['#c8321f', '#fffaf2', 'PIKKURATA', ''], ['#c8321f', '#ffe2a8', 'RC-AUTOPELI SELAIMEEN', ''], ['#fffaf2', '#c8321f', 'ILMAINEN DEMO 15 MIN', ''], ['#15171a', '#fffaf2', 'NORDHASH.FI', '']];
   piirraMainos(g, 0, 0, w, h * .42, a); piirraMainos(g, 0, h * .4, w, h * .2, b); if (nro) piirraMainos(g, 0, h * .6, w, h * .2, c); else { piirraMainos(g, 0, h * .6, w / 2, h * .2, c); piirraMainos(g, w / 2, h * .6, w / 2, h * .2, HINTA); } piirraMainos(g, 0, h * .8, w, h * .2, d); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 8; g.strokeRect(0, 0, w, h);
 });
 /** Seinälakanat halleihin ja saliin. */

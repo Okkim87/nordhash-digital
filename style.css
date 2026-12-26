@@ -69,6 +69,7 @@ footer button{font:inherit;color:var(--muted);background:none;border:0;padding:0
 .kuva{display:block;width:100%;height:auto;border-radius:14px}
 .hero .kuva{border-radius:18px}
 .rata{overflow:hidden;padding:0}.rata .kuva{border-radius:0;aspect-ratio:16/9;object-fit:cover}.rata div{padding:20px 24px 24px}
+#radat .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 .pari{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px 56px;align-items:center}
 .pari.toisin>:first-child{order:2}
 .lista{margin:22px 0 0;padding:0;list-style:none;color:var(--muted)}
