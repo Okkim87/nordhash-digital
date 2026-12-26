@@ -100,7 +100,8 @@ dt{font-weight:700}dd{margin:0}
 .osanapit{display:flex;flex-wrap:wrap;gap:6px}
 table.taulu{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.taulu td{padding:5px 6px 5px 0;border-bottom:1px solid #dccbb0}.taulu .mina{font-weight:800;color:var(--puna)}
 h2{font-size:32px;line-height:1.05;font-weight:800;margin:0}
-.huone{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;border-top:1px solid #dccbb0;padding:8px 0;line-height:1.2}
+#nOtsikko,.huone b{overflow-wrap:anywhere}
+.huone{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;border-top:1px solid #dccbb0;padding:8px 0;line-height:1.2}
 input[type=text]{width:100%;min-height:44px;border:2px solid var(--muste);border-radius:8px;background:#fff;padding:0 12px;user-select:text;-webkit-user-select:text}
 .koodi{font-weight:800;font-size:44px;line-height:1;letter-spacing:.08em}
 #nPelaajat,#jarjestys{list-style:none;margin:0;padding:0}#nPelaajat i,#jarjestys i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:8px;vertical-align:-2px}
@@ -160,6 +161,7 @@ textarea{width:100%;font:inherit;color:inherit;background:#fff;border:2px solid 
       <p id="nTila" class="ala" role="status"></p>
       <div class="ryhma" id="nAula">
         <label><span class="nimi">Nimesi</span><input type="text" id="nNimi" maxlength="16" autocomplete="nickname"></label>
+        <label><span class="nimi">Huoneen nimi tai kutsuteksti</span><input type="text" id="nOma" maxlength="40" autocomplete="off" placeholder="Esim. Tulisiko joku ajamaan?"></label>
         <button class="paa" id="nLuo" type="button">Luo huone</button>
         <label class="rivi"><span><b>Julkinen</b> huone näkyy kaikille</span><input type="checkbox" id="nJulkinen" checked></label>
         <div><label class="nimi" for="nKoodiIn">Huonekoodi</label><input type="text" id="nKoodiIn" maxlength="5" autocapitalize="characters" autocomplete="off"></div>
@@ -167,6 +169,7 @@ textarea{width:100%;font:inherit;color:inherit;background:#fff;border:2px solid 
         <div class="rivi"><b>Avoimet huoneet</b><button class="sivu pieni" id="nPaivita" type="button">Päivitä</button></div><div id="nLista"></div>
       </div>
       <div class="ryhma" id="nHuone" hidden>
+        <h2 id="nOtsikko" hidden></h2>
         <div><span class="nimi">Huonekoodi</span><div class="koodi" id="nKoodi"></div></div><b id="nAsetukset"></b>
         <button class="paa" id="nAloita" type="button">Aloita kisa</button><p id="nOdota"></p>
         <ul id="nPelaajat"></ul><p class="ala" id="nKatsojia"></p><p class="ala" id="nJohtaja">Ajatte Kerhohallissa kaksi minuuttia. Valitse vauhti ja luokka alta. Kaikilla on samanlainen auto.</p>
