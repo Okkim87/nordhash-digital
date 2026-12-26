@@ -8,7 +8,7 @@ Staattinen sivusto osoitteessa https://nordhash.fi/ (GitHub Pages, `main`-haaran
 - `style.css`, `fonts/`, `favicon.svg`, `jakokuva.png`
 - `peli/`: ilmainen 15 minuutin demo
 - `katso/`: ilmainen kisojen livekatselu
-- `koko/`: koko peli salattuna
+- `koko/`: koko peli salattuna, `koko/osta.html` on ostosivu. Maksut (SumUp) hoitaa pelipalvelin, jonka koodi ei ole tässä repossa. Ostosivulle ei ole vielä linkkiä, koska myynti ei ole alkanut.
 - `CNAME`: pitää nordhash.fi-osoitteen käytössä, älä poista
 
 `analytiikka.js`: Google Analytics 4 (`G-F93778VN28`). Googlen skripti ladataan vasta kävijän luvalla. Muuta ei ladata ulkopuolelta. Jos analytiikka muuttuu, päivitä myös `tietosuoja.html`.
