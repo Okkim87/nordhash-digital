@@ -144,7 +144,7 @@ function tarkistaOhjain(jatko) { if (tarkistettu.has(laiteAvain())) return jatko
 function naytaTarkistus() {
   const p = pelilaitteet().find(q => q.index === padId), pad = laite === 'pad' && p, m = pad && kartta(p);
   $('tarkistus').hidden = false; $('tLaite').textContent = $('oNimi').textContent;
-  $('tOhje').textContent = laite === 'kosketus' ? 'Radalla vasen peukalo ohjaa. Oikea antaa kaasua ylöspäin ja jarruttaa alaspäin.' : !pad ? 'Nuolet tai WASD. R nostaa auton radalle. Jos sinulla on ohjain, kytke se nyt ja paina jotain sen nappia.' : m.arvaus ? 'Tätä ohjainta ei ole vielä kalibroitu. Kalibrointi kestää noin 15 sekuntia.' : 'Käännä, kaasuta ja jarruta. Palkkien pitää seurata liikettä.';
+  $('tOhje').textContent = laite === 'kosketus' ? 'Radalla vasen peukalo ohjaa. Oikea antaa kaasua ylöspäin ja jarruttaa alaspäin. Pysähtynyt auto peruuttaa jarrulla.' : !pad ? 'Nuolet tai WASD. Pysähtynyt auto peruuttaa jarrulla. R nostaa auton radalle. Jos sinulla on ohjain, kytke se nyt ja paina jotain sen nappia.' : m.arvaus ? 'Tätä ohjainta ei ole vielä kalibroitu. Kalibrointi kestää noin 15 sekuntia.' : 'Käännä, kaasuta ja jarruta. Palkkien pitää seurata liikettä.';
   $('tKalib').hidden = !pad; $('tAja').hidden = !!(pad && m.arvaus); (pad && m.arvaus ? $('tKalib') : $('tAja')).focus();
 }
 function suljeTarkistus() { tarkistus = null; $('tarkistus').hidden = true; }
