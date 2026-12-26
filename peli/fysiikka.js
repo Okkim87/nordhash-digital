@@ -192,15 +192,15 @@ class Auto {
     }
   }
 }
-/** Autojen väliset törmäykset: kumpikin auto on kaksi ympyrää peräkkäin. */
-function tormaykset(autot) {
-  const R2 = .125;
-  for (let i = 0; i < autot.length; i++) for (let k = i + 1; k < autot.length; k++) {
+/** Autojen väliset törmäykset: kumpikin auto on kaksi ympyrää peräkkäin. Nettikisassa vain oma auto (ensimmäinen) törmää, ja työntö on rajattu, ettei verkon viive heitä autoa. */
+function tormaykset(autot, vainOma = false) {
+  const R2 = .125, raja = vainOma ? .005 : 1;
+  for (let i = 0; i < (vainOma ? 1 : autot.length); i++) for (let k = i + 1; k < autot.length; k++) {
     const A = autot[i], B = autot[k]; if ((A.x - B.x) ** 2 + (A.z - B.z) ** 2 > .3 || Math.abs(A.y - B.y) > .12) continue;
     for (const p of [.1, -.1]) for (const q of [.1, -.1]) {
       const ax = Math.cos(A.psi) * p, az = Math.sin(A.psi) * p, bx = Math.cos(B.psi) * q, bz = Math.sin(B.psi) * q;
       let nx = A.x + ax - B.x - bx, nz = A.z + az - B.z - bz; const d = Math.hypot(nx, nz) || 1e-6; if (d >= 2 * R2) continue;
-      nx /= d; nz /= d; const yli = (2 * R2 - d) / 2; A.x += nx * yli; A.z += nz * yli; B.x -= nx * yli; B.z -= nz * yli;
+      nx /= d; nz /= d; const yli = Math.min(raja, (2 * R2 - d) / 2); A.x += nx * yli; A.z += nz * yli; B.x -= nx * yli; B.z -= nz * yli;
       const vel = (o, rx, rz) => { const c = Math.cos(o.psi), s = Math.sin(o.psi); return [c * o.v - s * o.u - o.r * rz, s * o.v + c * o.u + o.r * rx]; };
       const a = vel(A, ax, az), b = vel(B, bx, bz), vn = (a[0] - b[0]) * nx + (a[1] - b[1]) * nz; if (vn >= 0) continue;
       const ka = ax * nz - az * nx, kb = bx * nz - bz * nx, j = -1.2 * vn / (2 / MASSA + (ka * ka + kb * kb) / HITAUS);
