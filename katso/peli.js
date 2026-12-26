@@ -116,7 +116,7 @@ function kamera(dt) {
   if (moodi === 1) { K.position.copy(tp); kohta.lerp(tk, f); } else { K.position.lerp(tp, f); kohta.lerp(tk, hyp || !kiire ? 1 : 1 - Math.exp(-dt * 26)); }
   kat.copy(kohta); if (tarina && moodi !== 1) kat.y += Math.sin(performance.now() * .07) * tarina * .025;
   K.fov = hyp ? fov : lerp(K.fov, fov, Math.min(1, dt * 5)); K.lookAt(kat); K.updateProjectionMatrix();
-  aur.target.position.set(a.x, 0, a.z); aur.position.set(a.x - 4, 11, a.z + 5);
+  aur.target.position.set(a.x, 0, a.z); aur.position.set(a.x, 0, a.z).add(AURINKO);
 }
 /* Kartta */
 const kc = $('kartta'), kg = kc.getContext('2d'), pohja = document.createElement('canvas'); kc.width = pohja.width = 340; kc.height = pohja.height = 216;
