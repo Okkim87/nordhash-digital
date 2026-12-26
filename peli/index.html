@@ -85,12 +85,12 @@ dt{font-weight:700}dd{margin:0}
 #valilehdet button{flex:1;background:none;border-radius:8px 8px 0 0;font-weight:700;padding:0 4px}
 #valilehdet button[aria-selected=true]{background:var(--muste);color:#fff}
 .ryhma{display:grid;gap:14px}
-#radat{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#radat button{text-align:left;padding:8px 12px;background:#eee1cd;border-left:10px solid #4a4644;line-height:1.2}
-#radat .sora{border-color:#94704a}#radat .lumi{border-color:#8fb4d0}
-#radat b,#radat span,.osanimi b,.osanimi span,.huone b,.huone span{display:block}
-#radat span{font-size:15px;color:var(--haalea)}
-#radat [aria-pressed=true]{background:var(--muste);color:#fff}#radat [aria-pressed=true] span{color:#d9cbb8}
+#radat,#autot{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#radat button,#autot button{text-align:left;padding:8px 12px;background:#eee1cd;border-left:10px solid #4a4644;line-height:1.2}
+#radat .sora{border-color:#94704a}#radat .lumi{border-color:#8fb4d0}#radat .savi{border-color:#a4623f}#radat .nurmi{border-color:#5f9c45}#radat .asfaltti{border-color:#8b8f94}#autot .maasto{border-color:#94704a}#autot .rata{border-color:#c8321f}#radat [hidden]{display:none}
+#radat b,#radat span,#autot b,#autot span,.osanimi b,.osanimi span,.huone b,.huone span{display:block}
+#radat span,#autot span{font-size:15px;color:var(--haalea)}
+#radat [aria-pressed=true],#autot [aria-pressed=true]{background:var(--muste);color:#fff}#radat [aria-pressed=true] span,#autot [aria-pressed=true] span{color:#d9cbb8}
 .kaksi{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kaksi .paa{font-size:21px;line-height:1.1}
 .pieni{min-height:40px;padding:0 12px;font-size:16px}button:disabled{opacity:.45;cursor:default}
 .raha{white-space:nowrap;font-weight:800;font-size:38px;line-height:1}
@@ -152,7 +152,7 @@ textarea{width:100%;font:inherit;color:inherit;background:#fff;border:2px solid 
 
   <div class="ryhma" data-lehdet="aja tulos netti">
     <div class="ryhma" id="demoAlku"><p><b>Demoaikaa jäljellä <span id="demoAika"></span></b></p></div>
-    <div class="ryhma" id="demoLoppu" hidden><h2>Demoaika on ajettu</h2><p>Koko pelissä on kuusi rataa, kisat tietokonetta vastaan ja varikko. Nettikisoja voit yhä katsoa ilmaiseksi.</p><a class="paa linkki" href="mailto:nordhashoy@gmail.com?subject=Kerro%2C%20kun%20koko%20Pikkurata-peli%20aukeaa">Kerro, kun koko peli aukeaa</a><a class="sivu linkki" href="../katso/">Katso kisoja livenä</a><a class="sivu linkki" href="../koko/">Minulla on avauskoodi</a><a class="sivu linkki" href="../">Tutustu koko peliin</a></div>
+    <div class="ryhma" id="demoLoppu" hidden><h2>Demoaika on ajettu</h2><p>Koko pelissä on kahdeksan autoa, kaksitoista rataa, kisat tietokonetta vastaan ja varikko. Nettikisoja voit yhä katsoa ilmaiseksi.</p><a class="paa linkki" href="mailto:nordhashoy@gmail.com?subject=Kerro%2C%20kun%20koko%20Pikkurata-peli%20aukeaa">Kerro, kun koko peli aukeaa</a><a class="sivu linkki" href="../katso/">Katso kisoja livenä</a><a class="sivu linkki" href="../koko/">Minulla on avauskoodi</a><a class="sivu linkki" href="../">Tutustu koko peliin</a></div>
   </div>
   <div class="ryhma" data-lehdet="aja" data-ennen><button class="paa" id="bAja" type="button">Aja Kerhohallissa</button><p class="ala" id="omaParas"></p><p class="ala">Aika kuluu vain ajaessa. Voit kokeilla ja kalibroida ohjaimen rauhassa ennen lähtöä.</p><a class="sivu linkki" href="../koko/">Minulla on avauskoodi</a></div>
   <div class="ryhma" data-lehdet="netti">
@@ -172,15 +172,15 @@ textarea{width:100%;font:inherit;color:inherit;background:#fff;border:2px solid 
         <h2 id="nOtsikko" hidden></h2>
         <div><span class="nimi">Huonekoodi</span><div class="koodi" id="nKoodi"></div></div><b id="nAsetukset"></b>
         <button class="paa" id="nAloita" type="button">Aloita kisa</button><p id="nOdota"></p>
-        <ul id="nPelaajat"></ul><p class="ala" id="nKatsojia"></p><p class="ala" id="nJohtaja">Ajatte Kerhohallissa kaksi minuuttia. Valitse vauhti ja luokka alta. Kaikilla on samanlainen auto.</p>
+        <ul id="nPelaajat"></ul><p class="ala" id="nKatsojia"></p><p class="ala" id="nJohtaja">Ajatte Kerhohallissa kaksi minuuttia. Valitse auto ja vauhti alta. Kaikilla on samanlainen auto.</p>
         <button class="sivu" id="nKutsu" type="button">Kopioi kutsu kuskille</button><button class="sivu" id="nJaa" type="button">Kopioi katselulinkki</button><button class="sivu" id="nPoistu" type="button">Poistu huoneesta</button>
       </div>
     </div>
   </div>
   <div class="ryhma" data-lehdet="tulos"><h2 id="tulosOts"></h2><table class="taulu" id="tulosTaulu"></table><p id="tulosLisa"></p><button class="paa" id="bHuoneeseen" type="button">Takaisin huoneeseen</button></div>
 
+  <fieldset data-lehdet="aja netti" data-ennen><legend>Auto</legend><div class="valinta"><label><input type="radio" name="auto" value="0"><span>Buggy neliveto</span></label><label><input type="radio" name="auto" value="1"><span>Buggy takaveto</span></label></div></fieldset>
   <fieldset data-lehdet="aja netti" data-ennen><legend>Vauhti</legend><div class="valinta"><label><input type="radio" name="teho" value="0"><span>Harjoittelu</span></label><label><input type="radio" name="teho" value="1"><span>Kerho</span></label><label><input type="radio" name="teho" value="2"><span>Kilpa</span></label></div></fieldset>
-  <fieldset data-lehdet="aja netti" data-ennen><legend>Luokka</legend><div class="valinta"><label><input type="radio" name="veto" value="4"><span>M4-10 neliveto</span></label><label><input type="radio" name="veto" value="2"><span>M2-10 takaveto</span></label></div></fieldset>
   <fieldset data-lehdet="aja ohjain"><legend>Kamera</legend><div class="valinta"><label><input type="radio" name="kam" value="0"><span>Takaa</span></label><label><input type="radio" name="kam" value="1"><span>Lavalta</span></label><label><input type="radio" name="kam" value="2"><span>Kyydistä</span></label></div></fieldset>
 
   <fieldset data-lehdet="ohjain"><legend>Kuvan laatu</legend><div class="valinta"><label><input type="radio" name="laatu" value="auto"><span>Automaattinen</span></label><label><input type="radio" name="laatu" value="tarkka"><span>Tarkka</span></label><label><input type="radio" name="laatu" value="kevyt"><span>Kevyt</span></label></div></fieldset>

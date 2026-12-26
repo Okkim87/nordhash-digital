@@ -104,7 +104,7 @@ function rakennaHalli() {
   for (let x = -19.25; x <= 19.5; x += 5.5) { for (const y of [7.7, 6.9]) lisaa(LAATIKKO(.14, .12, 30), palkki, x, y, 0); const n = 20, r = new THREE.InstancedMesh(LAATIKKO(.05, 1.1, .05), palkki, n), M = new THREE.Matrix4(), q = new THREE.Quaternion(); for (let i = 0; i < n; i++) r.setMatrixAt(i, M.compose(new THREE.Vector3(x, 7.3, -14.2 + i * 1.5), q.setFromEuler(new THREE.Euler(i % 2 ? .85 : -.85, 0, 0)), new THREE.Vector3(1, 1, 1))); maa.add(r); }
   for (let x = -16.5; x <= 17; x += 5.5) for (let z = -11; z <= 11; z += 5.5) { lisaa(LAATIKKO(.34, .09, 3.4), kotelo, x, 6.78, z); lisaa(LAATIKKO(.26, .02, 3.3), valo, x, 6.725, z); }
   // Mainoslaidat
-  const laita = piirros(2048, 128, (g, w, h) => { [['#15171a', '#fffaf2', 'PIKKURATA'], ['#c8321f', '#fffaf2', 'MATTORATA 1:10'], ['#15171a', '#7fd3cb', 'KERHOHALLI'], ['#fffaf2', '#c8321f', 'PIKKURATA']].forEach(([t, v, s], i) => { g.fillStyle = t; g.fillRect(i * w / 4, 0, w / 4, h); g.fillStyle = v; g.font = '800 84px "Saira Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, (i + .5) * w / 4, h / 2 + 5); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(i * w / 4 - 2, 0, 4, h); }); });
+  const laita = piirros(2048, 128, (g, w, h) => { [['#15171a', '#fffaf2', 'PIKKURATA'], ['#c8321f', '#fffaf2', { kerho: 'MATTORATA 1:10', sprintti: 'SPRINTTIKISA', savi: 'SAVIRATA' }[RATATIETO.id] ?? 'RC-KISA'], ['#15171a', '#7fd3cb', RATATIETO.nimi.toUpperCase()], ['#fffaf2', '#c8321f', 'PIKKURATA']].forEach(([t, v, s], i) => { g.fillStyle = t; g.fillRect(i * w / 4, 0, w / 4, h); g.fillStyle = v; g.font = '800 84px "Saira Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, (i + .5) * w / 4, h / 2 + 5); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(i * w / 4 - 2, 0, 4, h); }); });
   laita.wrapS = THREE.RepeatWrapping; const runko = mat('#22262b', .6);
   for (const [w, x, z, k] of [[27.8, 0, -9, 0], [27.8, 0, 9, Math.PI], [18, -13.9, 0, Math.PI / 2], [18, 13.9, 0, -Math.PI / 2]]) {
     const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = k; maa.add(s); const t = laita.clone(); t.repeat.set(w / 8.6, 1); t.needsUpdate = true;
@@ -129,27 +129,53 @@ function rakennaLava(lz, poydat) {
 }
 /** Metsä, taivas ja maasto sora- ja lumiradoille. */
 function rakennaUlko() {
+  const nurmi = RATATIETO.pinta === 'nurmi', asfaltti = RATATIETO.pinta === 'asfaltti';
   const lumi = RATATIETO.pinta === 'lumi', vari = lumi ? ['#6fa3d6', '#f6d9c4'] : ['#5b9bd8', '#e4eef2'];
   const t = piirros(16, 256, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, vari[0]); l.addColorStop(.5, vari[1]); l.addColorStop(1, vari[1]); g.fillStyle = l; g.fillRect(0, 0, w, h); });
   lisaa(new THREE.SphereGeometry(140, 24, 16), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, toneMapped: false }));
-  const pohja = nukka(lumi ? '#eaf1f6' : '#a08a6c', lumi ? .07 : .3), ruoho = nukka(lumi ? '#e6eef4' : '#6d7a3c', lumi ? .08 : .35); pohja.repeat.set(70, 50); ruoho.repeat.set(150, 150);
+  const pohja = nukka(lumi ? '#eaf1f6' : nurmi ? '#4f8a3a' : asfaltti ? '#7b7d80' : '#a08a6c', lumi ? .07 : nurmi ? .22 : asfaltti ? .16 : .3), ruoho = nukka(lumi ? '#e6eef4' : '#6d7a3c', lumi ? .08 : .35); pohja.repeat.set(70, 50); ruoho.repeat.set(150, 150);
   const l = lisaa(new THREE.PlaneGeometry(280, 280), mat('#fff', 1, { map: ruoho, envMapIntensity: .2 }), 0, -.04, 0); l.rotation.x = -Math.PI / 2;
-  const k = lisaa(new THREE.PlaneGeometry(42, 27), mat('#fff', 1, { map: pohja, envMapIntensity: .2 }), 0, -.015, 0); k.rotation.x = -Math.PI / 2; k.receiveShadow = true;
+  const k = lisaa(new THREE.PlaneGeometry(asfaltti ? 60 : nurmi ? 46 : 42, asfaltti ? 36 : nurmi ? 29 : 27), mat('#fff', 1, { map: pohja, envMapIntensity: .2 }), 0, -.015, 0); k.rotation.x = -Math.PI / 2; k.receiveShadow = true; if (asfaltti) rakennaAsfalttialue(); if (nurmi) rakennaKentta();
   // Kuuset: runko ja kolme kartiota, väri kärkeä kohti vaaleampi
   const osat = [[.16, .22, .8, .4, '#5a4330'], [0, 1.5, 2.2, 1.7, lumi ? '#6f8c86' : '#2f4a2c'], [0, 1.2, 1.9, 2.8, lumi ? '#a9c0c2' : '#38582f'], [0, .8, 1.6, 3.9, lumi ? '#e3edf1' : '#456a36']];
   const n = 150, M = new THREE.Matrix4(), q = new THREE.Quaternion(), paikat = [];
-  for (let i = 0; i < n; i++) { const a = arpa() * Math.PI * 2, r = 1 + arpa() ** 1.5 * 1.1, x = Math.cos(a) * 29 * r, z = Math.sin(a) * 21 * r; if (z > 11 && Math.abs(x) < 11) continue; paikat.push([x, z, .9 + arpa() * 1.3]); }
+  for (let i = 0; i < n; i++) { const a = arpa() * Math.PI * 2, r = 1 + arpa() ** 1.5 * 1.1, x = Math.cos(a) * 29 * r, z = Math.sin(a) * 21 * r; if (z > 11 && Math.abs(x) < 11 || asfaltti && (Math.abs(x) < 32 && Math.abs(z) < 21 || RATATIETO.id === 'satama' && z < 0) || nurmi && Math.abs(x) < 24 && Math.abs(z) < 16) continue; paikat.push([x, z, .9 + arpa() * 1.3]); }
   for (const [r0, r1, h, y, c] of osat) { const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(r0, r1, h, 9), mat(c, 1, { envMapIntensity: .25 }), paikat.length); paikat.forEach(([x, z, s], i) => m.setMatrixAt(i, M.compose(new THREE.Vector3(x, y * s - .05, z), q, new THREE.Vector3(s, s, s)))); maa.add(m); }
   // Soraharjut tai lumikasat radan ulkopuolella
-  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + .4, s = 1.4 + arpa() * 1.6, o = lisaa(new THREE.SphereGeometry(1, 14, 8), mat(lumi ? '#edf4f8' : '#94805f', 1, { envMapIntensity: .2 }), Math.cos(a) * 23, -.25, Math.sin(a) * 15.5); if (o.position.z > 11 && Math.abs(o.position.x) < 12) o.visible = false; o.scale.set(s * 1.7, s * .75, s); o.rotation.y = arpa() * 3; }
+  if (!asfaltti && !nurmi) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + .4, s = 1.4 + arpa() * 1.6, o = lisaa(new THREE.SphereGeometry(1, 14, 8), mat(lumi ? '#edf4f8' : '#94805f', 1, { envMapIntensity: .2 }), Math.cos(a) * 23, -.25, Math.sin(a) * 15.5); if (o.position.z > 11 && Math.abs(o.position.x) < 12) o.visible = false; o.scale.set(s * 1.7, s * .75, s); o.rotation.y = arpa() * 3; }
   // Lakanat aidassa
   const nimio = piirros(1024, 160, (g, w, h) => { g.fillStyle = '#c8321f'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 118px "Saira Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('PIKKURATA', w / 2, h / 2 + 8); });
   for (const x of [-9, 0, 9]) { lisaa(new THREE.PlaneGeometry(6.4, 1), new THREE.MeshStandardMaterial({ map: nimio, roughness: .9 }), x, .55, -12.4); for (const u of [-3.2, 3.2]) lisaa(LAATIKKO(.07, 1.2, .07), mat('#5a4330'), x + u, .55, -12.44); }
   rakennaLava(13.4, false);
 }
+/** Satama: kontit, nosturi ja meri. Lentokenttä: hallit, tuulipussi ja kiitotien merkinnät. */
+function rakennaAsfalttialue() {
+  const maali = mat('#e9e7df', .8), raita = (x, z, w, h) => { const o = lisaa(new THREE.PlaneGeometry(w, h), maali, x, -.012, z); o.rotation.x = -Math.PI / 2; o.receiveShadow = true; };
+  const kohde = (geo, m, x, y, z) => { const o = lisaa(geo, m, x, y, z); o.castShadow = o.receiveShadow = true; return o; };
+  if (RATATIETO.id === 'satama') {
+    const meri = lisaa(new THREE.PlaneGeometry(280, 110), mat('#2f5f78', .18, { metalness: .2, envMapIntensity: 1 }), 0, -.03, -73.5); meri.rotation.x = -Math.PI / 2; lisaa(LAATIKKO(60, .5, .5), mat('#8f8f8a', .9), 0, .05, -18);
+    const varit = ['#a8432f', '#2d6a8f', '#3f7a4d', '#c48a2a', '#6b6f75'].map(c => { const t = piirros(256, 64, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(x, 0, 3, h); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + 4, 0, 2, h); } }); return mat('#fff', .6, { map: t }); });
+    for (let i = 0; i < 14; i++) { const x = -26 + i % 7 * 8.6 + (i > 6 ? .6 : 0); if (i < 7 || arpa() > .35) kohde(LAATIKKO(6.1, 2.6, 2.44), varit[(i * 3 + (i > 6)) % 5], x, i < 7 ? 1.3 : 3.9, -15.6); }
+    for (const z of [-8, -1, 6]) for (const u of [-1, 1]) kohde(LAATIKKO(2.44, 2.6, 6.1), varit[Math.floor(arpa() * 5)], u * 25.5, 1.3, z);
+    const teras = mat('#c8321f', .5, { metalness: .3 }); for (const u of [-3, 3]) for (const z of [-19.5, -23.5]) lisaa(LAATIKKO(.5, 13, .5), teras, 12 + u, 6.5, z); lisaa(LAATIKKO(1, 1, 24), teras, 12, 13.2, -25); lisaa(LAATIKKO(7, .6, .6), teras, 12, 11.4, -19.5); lisaa(LAATIKKO(2.4, 2, 2), mat('#e9e7df', .5), 12, 12, -20);
+  } else {
+    const halli = piirros(256, 128, (g, w, h) => { g.fillStyle = '#b9c0c5'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x, 0, 3, h); } });
+    for (const x of [-17, 0, 17]) { const o = kohde(new THREE.CylinderGeometry(6, 6, 9, 28, 1, false, 0, Math.PI), mat('#fff', .5, { map: halli, metalness: .3, side: THREE.DoubleSide }), x, 0, -21.5); o.rotation.set(Math.PI / 2, 0, 0); o.rotation.order = 'YXZ'; o.rotation.set(0, Math.PI / 2, Math.PI / 2); lisaa(LAATIKKO(7, 3.6, .1), mat('#51606c', .6), x, 1.8, -16.95); lisaa(LAATIKKO(.1, 3.6, .12), mat('#2b3036'), x, 1.8, -16.9); }
+    lisaa(new THREE.CylinderGeometry(.06, .08, 6, 8), mat('#e9e7df'), 25, 3, -8); const p = lisaa(new THREE.CylinderGeometry(.18, .42, 2.2, 12, 1, true), mat('#ef7a1a', .8, { side: THREE.DoubleSide }), 26.2, 5.7, -8); p.rotation.z = Math.PI / 2 - .2;
+    for (let i = 0; i < 8; i++) raita(-14 + i * 4, -13.6, 2.4, .35); for (const u of [-1, 1]) for (let i = 0; i < 5; i++) raita(u * 25, -4 + i * 1.6, 4, .7);
+    const valot = new THREE.InstancedMesh(new THREE.SphereGeometry(.07, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 2.6, 3.4) }), 24), M = new THREE.Matrix4(); for (let i = 0; i < 24; i++) valot.setMatrixAt(i, M.makeTranslation(-28 + i % 12 * 5.1, .06, i < 12 ? -14.6 : 16.6)); maa.add(valot);
+  }
+}
+/** Tekonurmikentän viivat, maalit ja valopylväät. */
+function rakennaKentta() {
+  const maali = mat('#f4f4ee', .9), viiva = (x, z, w, h) => { const o = lisaa(new THREE.PlaneGeometry(w, h), maali, x, -.011, z); o.rotation.x = -Math.PI / 2; o.receiveShadow = true; }, putki = mat('#f7f7f4', .4);
+  for (const u of [-1, 1]) { viiva(0, u * 12.6, 43, .1); viiva(u * 21.5, 0, .1, 25.2); viiva(u * 19.5, 0, .1, 9); for (const z of [-4.5, 4.5]) viiva(u * 20.5, z, 2, .1); } viiva(0, 0, .1, 25.2); const k = lisaa(new THREE.RingGeometry(3.4, 3.5, 48), maali, 0, -.011, 0); k.rotation.x = -Math.PI / 2;
+  for (const u of [-1, 1]) { for (const z of [-1.8, 1.8]) lisaa(new THREE.CylinderGeometry(.05, .05, 2, 10), putki, u * 21.9, 1, z); lisaa(LAATIKKO(.1, .1, 3.7), putki, u * 21.9, 2, 0); lisaa(new THREE.PlaneGeometry(3.6, 2), mat('#ffffff', 1, { transparent: true, opacity: .22, side: THREE.DoubleSide }), u * 22.7, 1, 0).rotation.y = Math.PI / 2; }
+  for (const x of [-22, 22]) for (const z of [-14.2, 14.2]) { lisaa(new THREE.CylinderGeometry(.09, .14, 8, 10), mat('#8f979d', .5, { metalness: .5 }), x, 4, z); lisaa(LAATIKKO(1.8, .7, .2), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3, 2.9) }), x, 8.1, z - Math.sign(z) * .1); }
+}
 /** Ajoura, reunat, rampit, maaliviiva ja portti nykyiselle radalle. */
 function rakennaRata() {
-  const pinta = RATATIETO.pinta, lumi = pinta === 'lumi', sora = pinta === 'sora';
+  const pinta = RATATIETO.pinta, lumi = pinta === 'lumi', sora = pinta === 'sora', savi = pinta === 'savi', nurmi = pinta === 'nurmi', asfaltti = pinta === 'asfaltti', tie = RATATIETO.tyyppi === 'rata';
   const nauha = (a, b, y, material, i0 = 0, i1 = N) => {
     const P = [], U = [], I = [];
     for (let k = i0; k <= i1; k++) { const i = mod(k), [x, z] = RATA[i], [tx, tz] = TAN[i]; for (const o of [a, b]) { P.push(x - tz * o, KORK[i] + y, z + tx * o); U.push(k * DS * 2.5, o * 2.5); } if (k < i1) { const q = (k - i0) * 2; I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
@@ -157,21 +183,26 @@ function rakennaRata() {
     const o = lisaa(g, material); material.side = THREE.DoubleSide; o.receiveShadow = true; return o;
   };
   const matto = pinta === 'matto';
-  if (matto) lisaa(LAATIKKO(27.2, .02, 17), huopaMat(RATATIETO.id === 'sali' ? '#8c2f24' : '#17605c', 30, 19), 0, -.012, 0).receiveShadow = true;
+  if (matto) lisaa(LAATIKKO(27.2, .02, 17), huopaMat({ sali: '#8c2f24', sprintti: '#23406e' }[RATATIETO.id] ?? '#17605c', 30, 19), 0, -.012, 0).receiveShadow = true;
+  if (savi) { const t = nukka('#7d4a31', .2); t.repeat.set(28, 18); lisaa(LAATIKKO(27.2, .02, 17), mat('#fff', .9, { map: t, envMapIntensity: .3 }), 0, -.012, 0).receiveShadow = true; }
   if (matto) nauha(-PUOLI, PUOLI, .003, huopaMat('#4b4d51', .45, .45));
-  else nauha(-PUOLI, PUOLI, .003, mat('#fff', 1, { map: nukka(lumi ? '#d3dfe8' : '#8a6f55', lumi ? .1 : .32), envMapIntensity: .15 }));
-  if (matto) {
+  else nauha(-PUOLI, PUOLI, .003, mat('#fff', 1, { map: nukka({ lumi: '#d3dfe8', savi: '#a4623f', nurmi: '#5f9c45', asfaltti: '#4a4c50' }[pinta] ?? '#8a6f55', { lumi: .1, savi: .16, nurmi: .3, asfaltti: .22 }[pinta] ?? .32), envMapIntensity: savi ? .5 : .15, roughness: savi ? .62 : 1 }));
+  if (tie) { // punavalkoiset reunakivet mutkien sisäreunaan
+    const kivi = piirros(64, 8, g => { g.fillStyle = '#f4f0e8'; g.fillRect(0, 0, 64, 8); g.fillStyle = '#c8321f'; g.fillRect(0, 0, 32, 8); }, [.7, 1]);
+    for (let i = 0; i < N; i++) { const m = Math.sign(KAAR[i]); if (Math.abs(KAAR[i]) < .1 || Math.abs(KAAR[mod(i - 1)]) >= .1 && Math.sign(KAAR[mod(i - 1)]) === m) continue; let j = i; while (j < i + N && Math.abs(KAAR[mod(j)]) >= .1 && Math.sign(KAAR[mod(j)]) === m) j++; nauha(m * (PUOLI - .24), m * (PUOLI - .02), .0075, mat('#fff', .7, { map: kivi }), i, j); }
+  }
+  if (matto || asfaltti) {
     for (const u of [-1, 1]) nauha(u * (PUOLI - .16), u * (PUOLI - .11), .006, mat('#f3efe6', .7));
     // Renkaista tummunut ajolinja ja varjo putkien juuressa
     const tumma = piirros(128, 256, (g, w, h) => { const d = g.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = y / h * 2 - 1, i = (y * w + x) * 4; d.data[i + 3] = 255 * Math.max(0, .34 * Math.exp(-((t / .42) ** 2)) * (.8 + .2 * Math.sin(y * .9) * Math.sin(y * .37)) * (.93 + arpa() * .1)); } g.putImageData(d, 0, 0); }, [.4, 1 / (PUOLI * 5)]);
     tumma.offset.y = .5; tumma.wrapT = THREE.ClampToEdgeWrapping; const o = nauha(-PUOLI, PUOLI, .0045, new THREE.MeshBasicMaterial({ map: tumma, transparent: true, depthWrite: false })); o.renderOrder = -1;
     const juuri = varjostin(); for (const u of [-1, 1]) { const v = nauha(u * (PUOLI - .1), u * PUOLI, .0055, juuri), q = v.geometry.attributes.uv; for (let i = 0; i < q.count; i++) q.setY(i, i % 2 ? 0 : 1); v.renderOrder = -1; }
   }
-  if (lumi || sora) for (const u of [-1, 1]) nauha(u * .16, u * .55, .0045, mat(lumi ? '#b9cbd9' : '#735a44', .95, { transparent: true, opacity: .45 })); // ajettu ura
+  if (lumi || sora || savi) for (const u of [-1, 1]) nauha(u * .16, u * .55, .0045, mat(lumi ? '#b9cbd9' : savi ? '#6f3f28' : '#735a44', .95, { transparent: true, opacity: savi ? .22 : .45 })); // ajettu ura
   // Ramppien kyljet
   { const P = [], I = []; for (const u of [-1, 1]) for (let i = 0; i < N; i++) { const j = mod(i + 1); if (KORK[i] + KORK[j] < .002) continue; const q = P.length / 3; for (const k of [i, j]) { const x = RATA[k][0] - TAN[k][1] * PUOLI * u, z = RATA[k][1] + TAN[k][0] * PUOLI * u; P.push(x, -.02, z, x, KORK[k] + .003, z); } I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); if (P.length) lisaa(g, mat(lumi ? '#e4edf3' : sora ? '#6d5642' : '#b9854b', .9, { side: THREE.DoubleSide })); }
-  for (const [x, z, n] of RATATIETO.hypyt) { const a = lahin(x, z) + Math.round(n / DS); nauha(-PUOLI + .16, PUOLI - .16, .007, mat(lumi ? '#2f6fb0' : '#f2c230', .8), a - 1, a); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); if (P.length) lisaa(g, mat({ lumi: '#e4edf3', sora: '#6d5642', savi: '#7d4a31', nurmi: '#3f6f2e' }[pinta] ?? '#b9854b', .9, { side: THREE.DoubleSide })); }
+  for (const [x, z, n] of RATATIETO.hypyt ?? []) { const a = lahin(x, z) + Math.round(n / DS); nauha(-PUOLI + .16, PUOLI - .16, .007, mat(lumi ? '#2f6fb0' : '#f2c230', .8), a - 1, a); }
   // Maaliviiva ja ajanottoportti
   const m = new THREE.Group(); m.position.set(RATA[0][0], KORK[0], RATA[0][1]); m.rotation.y = -Math.atan2(TAN[0][1], TAN[0][0]); maa.add(m);
   const ruutu = piirros(256, 32, (g) => { for (let x = 0; x < 16; x++) for (let y = 0; y < 2; y++) { g.fillStyle = (x + y) % 2 ? '#111' : '#fff'; g.fillRect(x * 16, y * 16, 16, 16); } });
@@ -181,7 +212,7 @@ function rakennaRata() {
   const kyltti = piirros(1024, 96, (g, w, h) => { g.fillStyle = '#c8321f'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '800 78px "Saira Condensed","Arial Narrow",Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LÄHTÖ JA MAALI', w / 2, h / 2 + 5); });
   for (const u of [-1, 1]) lisaa(new THREE.PlaneGeometry(PUOLI * 2 + .3, .22), new THREE.MeshStandardMaterial({ map: kyltti }), u * .032, 1.2, 0, m).rotation.y = u * Math.PI / 2;
   // Reunat: matolla väriputki, soralla salaojaputki, lumella penkka ja aurauskepit
-  const vari = lumi ? ['#f3f8fb', '#f3f8fb', '#e6eff5'] : sora ? ['#26231f', '#e0b325', '#26231f'] : ['#f4f0e8', RATATIETO.id === 'sali' ? '#c8321f' : '#d2401f', '#43464b'];
+  const vari = lumi ? ['#f3f8fb', '#f3f8fb', '#e6eff5'] : sora || savi ? ['#26231f', '#e0b325', '#26231f'] : nurmi ? ['#f4f0e8', '#1f5fae', '#26231f'] : ['#f4f0e8', RATATIETO.id === 'sali' ? '#c8321f' : '#d2401f', '#43464b'];
   const [valk, pun, panta] = vari.map(c => new THREE.Color(c)), Sg = lumi ? 10 : LAATU.tarkka ? 16 : 8, rx = lumi ? .2 : .045, ry = lumi ? .15 : .045, kesk = lumi ? .1 : 0;
   for (const u of [-1, 1]) {
     const P = [], V = [], Nn = [], I = []; let ed = null, rengas = 0;
@@ -191,25 +222,25 @@ function rakennaRata() {
       for (let q = 0; q < Sg; q++) { const A = a * (Sg + 1) + q, Bb = b * (Sg + 1) + q; u < 0 ? I.push(A, A + 1, Bb, A + 1, Bb + 1, Bb) : I.push(A, Bb, A + 1, A + 1, Bb, Bb + 1); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I);
-    const o = lisaa(g, mat('#fff', lumi ? .9 : sora ? .6 : .26, { vertexColors: true, envMapIntensity: matto ? .9 : .55 })); o.castShadow = o.receiveShadow = true;
+    const o = lisaa(g, mat('#fff', lumi ? .9 : sora || savi ? .6 : .26, { vertexColors: true, envMapIntensity: matto ? .9 : .55 })); o.castShadow = o.receiveShadow = true;
   }
   if (lumi) { const kpl = Math.floor(N / 28), k = new THREE.InstancedMesh(new THREE.CylinderGeometry(.012, .012, .7, 6), mat('#e8641b', .6), kpl * 2), M = new THREE.Matrix4(); let n = 0; for (let q = 0; q < kpl; q++) for (const u of [-1, 1]) { const i = q * 28; k.setMatrixAt(n++, M.makeTranslation(RATA[i][0] - TAN[i][1] * u * (PUOLI + .16), .38, RATA[i][1] + TAN[i][0] * u * (PUOLI + .16))); } k.castShadow = true; maa.add(k); }
 }
 /** Purkaa vanhan radan ja rakentaa valitun. */
 function rakennaMaailma(nro) {
   maa.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.normalMap?.dispose(); o.material.dispose(); } }); S.remove(maa); maa = new THREE.Group(); S.add(maa); siemen = 7;
-  asetaRata(nro); const ulko = RATATIETO.pinta !== 'matto', lumi = RATATIETO.pinta === 'lumi';
+  asetaRata(nro); const ulko = !['matto', 'savi'].includes(RATATIETO.pinta), lumi = RATATIETO.pinta === 'lumi';
   S.fog = ulko ? new THREE.Fog(lumi ? '#eadbd2' : '#dfe8ea', 30, 120) : null;
   taivasValo.color.set(lumi ? '#dbe9fb' : '#fff6e6'); taivasValo.groundColor.set(lumi ? '#a9bccb' : '#8a6a4c'); taivasValo.intensity = lumi ? .75 : .9;
   aur.color.set(lumi ? '#ffd9b0' : '#fff1da'); aur.intensity = lumi ? 1.9 : 2.3; R.toneMappingExposure = lumi ? 1.18 : 1.05;
   if (!ulko) { taivasValo.color.set('#f4f6ff'); taivasValo.groundColor.set('#6d6a66'); taivasValo.intensity = 1.5; aur.color.set('#fff6ea'); aur.intensity = 2.2; R.toneMappingExposure = 1.12; }
-  ulko ? rakennaUlko() : RATATIETO.id === 'kerho' ? rakennaHalli() : rakennaSali(); rakennaRata(); jaljet.nollaa(); hiutaleet.visible = lumi; kuvaaHeijastus();
+  ulko ? rakennaUlko() : RATATIETO.id === 'sali' ? rakennaSali() : rakennaHalli(); rakennaRata(); jaljet.nollaa(); hiutaleet.visible = lumi; kuvaaHeijastus();
 }
 /* Pehmeä kosketusvarjo pyörien ja pohjan alla. Se kiinnittää auton pintaan myös vastavalossa. */
 const kosketusvarjo = (() => {
   const c = document.createElement('canvas'); c.width = 128; c.height = 96; const g = c.getContext('2d');
   const laikka = (x, y, rx, ry, a) => { g.save(); g.translate(x, y); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(0,0,0,${a})`); q.addColorStop(.45, `rgba(0,0,0,${a * .7})`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
-  const px = x => 64 + x * 250, py = z => 48 + z * 250; laikka(64, 48, 52, 26, .4); for (const x of [ETU, -TAKA]) for (const u of [-1, 1]) laikka(px(x), py(u * .107), 13, 11, .9);
+  const px = x => 64 + x * 250, py = z => 48 + z * 250; laikka(64, 48, 52, 26, .4); for (const x of [.15, -.135]) for (const u of [-1, 1]) laikka(px(x), py(u * .107), 13, 11, .9);
   return { muoto: new THREE.PlaneGeometry(128 / 250, 96 / 250), pinta: new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }) };
 })();
 function asetaAuto(m, a, dt) {
@@ -218,7 +249,7 @@ function asetaAuto(m, a, dt) {
   if (a.isku) { m.jousiV -= a.isku * .55; a.isku = 0; }
   m.jousiV += (-m.jousi * 900 - m.jousiV * 26) * dt; m.jousi = rajaa(m.jousi + m.jousiV * dt, -.014, .014);
   m.kori.position.y = m.jousi + (a.ilmassa ? .006 : 0);
-  m.kori.rotation.x = rajaa(-a.ay * .0052, -.09, .09); m.kori.rotation.z = rajaa(a.ax * .0042, -.06, .06);
+  const k = a.M.painop / .045 * (a.M.pehmea ?? 1); m.kori.rotation.x = rajaa(-a.ay * .0052 * k, -.13, .13); m.kori.rotation.z = rajaa(a.ax * .0042 * k, -.08, .08);
   for (const p of m.pyorat) { p.pyora.rotation.z = -a.pyora; if (p.etu) p.napa.rotation.y = -a.kulma; }
 }
 
@@ -233,20 +264,20 @@ const hiukkaset = (() => {
     paivita(dt) { for (let i = 0; i < n; i++) { if (ika[i] > kesto[i]) { K2[i * 2 + 1] = 0; continue; } ika[i] += dt; const f = ika[i] / kesto[i]; nop[i * 3 + 1] -= 5 * dt; for (let k = 0; k < 3; k++) { nop[i * 3 + k] *= 1 - 1.5 * dt; P[i * 3 + k] += nop[i * 3 + k] * dt; } if (P[i * 3 + 1] < .01) { P[i * 3 + 1] = .01; nop[i * 3 + 1] = 0; } K2[i * 2] *= 1 + 1.4 * dt; K2[i * 2 + 1] = .7 * (1 - f); } for (const k in g.attributes) g.attributes[k].needsUpdate = true; m.uniforms.kork.value = R.domElement.height * .9; }
   };
 })();
-const PURSKE = { sora: new THREE.Color('#b59a78'), lumi: new THREE.Color('#ffffff') };
+const PURSKE = { sora: new THREE.Color('#b59a78'), lumi: new THREE.Color('#ffffff'), savi: new THREE.Color('#9a5c3c'), nurmi: new THREE.Color('#4d7a35') };
 function pollyta(a, dt) {
-  const v = PURSKE[RATATIETO.pinta]; if (!v || a.ilmassa) return; const maara = (a.sutii * 1.2 + a.luisto * .9 + Math.abs(a.v) * .035) * dt * 55, c = Math.cos(a.psi), s = Math.sin(a.psi);
-  for (let k = maara + Math.random(); k >= 1; k--) { const u = Math.random() < .5 ? .1 : -.1; hiukkaset.heita(a.x - c * .16 - s * u, a.y + .015, a.z - s * .16 + c * u, -c * (.4 + a.sutii * 2) + a.v * c * .25 + (Math.random() - .5) * .7, .5 + Math.random() * (.7 + a.sutii), -s * (.4 + a.sutii * 2) + a.v * s * .25 + (Math.random() - .5) * .7, v, .02 + Math.random() * .035, .35 + Math.random() * .4); }
+  const v = PURSKE[RATATIETO.pinta]; if (!v || a.ilmassa) return; const maara = (a.sutii * 1.2 + a.luisto * .9 + Math.abs(a.v) * .035) * dt * (RATATIETO.pinta === 'savi' || RATATIETO.pinta === 'nurmi' ? 18 : 55), c = Math.cos(a.psi), s = Math.sin(a.psi);
+  for (let k = maara + Math.random(); k >= 1; k--) { const u = (Math.random() < .5 ? 1 : -1) * a.M.raide; hiukkaset.heita(a.x - c * .16 - s * u, a.y + .015, a.z - s * .16 + c * u, -c * (.4 + a.sutii * 2) + a.v * c * .25 + (Math.random() - .5) * .7, .5 + Math.random() * (.7 + a.sutii), -s * (.4 + a.sutii * 2) + a.v * s * .25 + (Math.random() - .5) * .7, v, .02 + Math.random() * .035, .35 + Math.random() * .4); }
 }
 /** Renkaanjäljet: rengaspuskuri lyhyitä nelikulmioita. */
 const jaljet = (() => {
   const n = 1400, P = new Float32Array(n * 12), I = []; for (let i = 0; i < n; i++) I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I); const m = new THREE.MeshBasicMaterial({ transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), o = new THREE.Mesh(g, m); o.frustumCulled = false; S.add(o); let k = 0;
   return {
-    nollaa() { P.fill(0); g.attributes.position.needsUpdate = true; k = 0; m.color.set({ matto: '#15120f', sora: '#4d3a29', lumi: '#8fa9bd' }[RATATIETO.pinta]); m.opacity = RATATIETO.pinta === 'matto' ? .35 : .4; },
+    nollaa() { P.fill(0); g.attributes.position.needsUpdate = true; k = 0; m.color.set({ sora: '#4d3a29', lumi: '#8fa9bd', savi: '#4a2817', nurmi: '#2f4d22' }[RATATIETO.pinta] ?? '#15120f'); m.opacity = ['matto', 'asfaltti'].includes(RATATIETO.pinta) ? .35 : .4; },
     piirra(malli, a) {
-      const nyt = []; const c = Math.cos(a.psi), s = Math.sin(a.psi), aina = RATATIETO.pinta !== 'matto';
-      if (!a.ilmassa && (aina ? Math.abs(a.v) > .4 : a.luisto > .25 || a.sutii > .2)) for (const u of [-.105, .105]) { const x = a.x - c * .135 - s * u, z = a.z - s * .135 + c * u; nyt.push([x - s * .017, z + c * .017, x + s * .017, z - c * .017]); }
+      const nyt = []; const c = Math.cos(a.psi), s = Math.sin(a.psi), aina = ['sora', 'lumi', 'savi'].includes(RATATIETO.pinta);
+      if (!a.ilmassa && (aina ? Math.abs(a.v) > .4 : a.luisto > .25 || a.sutii > .2)) for (const u of [-a.M.raide, a.M.raide]) { const x = a.x - c * a.M.taka - s * u, z = a.z - s * a.M.taka + c * u, l = a.M.rengas * .4; nyt.push([x - s * l, z + c * l, x + s * l, z - c * l]); }
       const ed = malli.jalki; if (ed && nyt.length) { if (Math.hypot(ed.p[0][0] - nyt[0][0], ed.p[0][1] - nyt[0][1]) < .07) return; if (ed.p.length) nyt.forEach((q, j) => { const e = ed.p[j]; P.set([e[0], ed.y, e[1], e[2], ed.y, e[3], q[0], a.y + .008, q[1], q[2], a.y + .008, q[3]], k * 12); k = (k + 1) % n; }); g.attributes.position.needsUpdate = true; }
       malli.jalki = nyt.length ? { p: nyt, y: a.y + .008 } : null;
     }

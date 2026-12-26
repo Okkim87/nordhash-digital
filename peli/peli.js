@@ -6,7 +6,7 @@ const euro = n => Math.round(n) + ' €';
 function el(nimi, o = {}, ...lapset) { const e = document.createElement(nimi); for (const [k, v] of Object.entries(o)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : v === true ? e.setAttribute(k, '') : v !== false && v != null && e.setAttribute(k, v); e.append(...lapset.filter(l => l != null)); return e; }
 
 /* Demo: vakioauto, ei varikkoa */
-const pelaajanAuto = () => ({ ...VAKIOAUTO, teho: asetus.teho, veto: asetus.veto, herkkyys: asetus.herkkyys, gyro: asetus.gyro });
+const pelaajanAuto = () => ({ ...VAKIOAUTO, teho: asetus.teho, herkkyys: asetus.herkkyys, gyro: asetus.gyro });
 /* Demoaika kuluu vain ajaessa: ei valikossa, tauolla, huoneessa odottaessa eikä katsellessa. Kesken oleva nettikisa ajetaan loppuun. */
 const demo = (() => {
   const AIKA = 300; let kaytetty = Math.max(0, +muisti.lue('demoaika', 0) || 0), talletettu = kaytetty;
@@ -50,16 +50,16 @@ function soitaKone(k, hz, taso, kirkkaus, t) {
   k.g.gain.setTargetAtTime(taso, t, .035); k.f.frequency.setTargetAtTime(kirkkaus, t, .05);
   k.osat.forEach((o, i) => { const v = k.osat[i - 1]?.hz ?? 0, s = k.osat[i + 1]?.hz ?? 9999; const w = hz <= o.hz ? (i ? rajaa((hz - v) / (o.hz - v), 0, 1) : 1) : (i < 2 ? rajaa((s - hz) / (s - o.hz), 0, 1) : 1); for (const l of o.l) { l.g.gain.setTargetAtTime(Math.sqrt(w) * .5, t, .03); l.s.playbackRate.setTargetAtTime(hz / o.hz * l.kerroin, t, .025); } });
 }
-const kierrosaani = (v, kaasu, teho) => 95 + v / LUOKAT[teho].huippu * (440 + teho * 95) + kaasu * 45;
+const kierrosaani = (v, kaasu, teho) => 95 + v / LUOKAT[teho].huippu / auto.M.huippu * (440 + teho * 95) + kaasu * 45;
 function aaniRuutu() {
   if (!ani) return; const t = ani.c.currentTime, aanessa = tila === 'ajo' && asetus.aani; ani.kok.gain.setTargetAtTime(aanessa ? .75 : 0, t, .05); if (!ani.koneet) return;
-  const oma = seurattava(), a = oma.auto, k = oma === minaOsa ? syote.kaasu : a.kaasu ?? .5, T = LUOKAT[asetus.teho], p = Math.abs(a.ilmassa ? Math.max(a.v, k * T.huippu) : a.v) + a.sutii * 4;
+  const oma = seurattava(), a = oma.auto, k = oma === minaOsa ? syote.kaasu : a.kaasu ?? .5, T = LUOKAT[asetus.teho], p = Math.abs(a.ilmassa ? Math.max(a.v, k * T.huippu * auto.M.huippu) : a.v) + a.sutii * 4;
   soitaKone(ani.koneet[0], kierrosaani(p, k, asetus.teho), p < .25 && k < .03 ? 0 : .22 + Math.min(.35, p * .035) + k * .22, 1500 + p * 380 + k * 2200, t); // sähkömoottori on hiljaa, kun auto seisoo
   const muut = kisa ? kisa.autot.filter(o => o !== oma).map(o => ({ a: o.auto, d: K.position.distanceTo(o.malli.kaikki.position) })).sort((x, y) => x.d - y.d) : [];
   for (const i of [0, 1]) { const m = muut[i], kone = ani.koneet[i + 1]; if (!m) { kone.g.gain.setTargetAtTime(0, t, .1); continue; } const nop = (m.ed ?? 0), v = Math.abs(m.a.v); soitaKone(kone, kierrosaani(v, .5, asetus.teho), v < .3 ? 0 : .5 / (1 + m.d * m.d * .35), 7000 / (1 + m.d * .3) + nop, t); }
-  const maassa = a.ilmassa ? 0 : 1, pinta = RATATIETO.pinta; ani.rf.frequency.setTargetAtTime(pinta === 'matto' ? 2600 : pinta === 'sora' ? 7000 : 1500, t, .1);
+  const maassa = a.ilmassa ? 0 : 1, pinta = RATATIETO.pinta; ani.rf.frequency.setTargetAtTime({ matto: 2600, asfaltti: 3400, sora: 7000, savi: 3800, nurmi: 3000 }[pinta] ?? 1500, t, .1);
   for (const r of ani.rengas) { r.g.gain.setTargetAtTime(maassa * (Math.min(.16, p * .014) + a.luisto * .2) * (pinta === 'sora' ? 1.5 : 1), t, .04); r.s.playbackRate.setTargetAtTime((.7 + p * .05) * r.kerroin, t, .05); }
-  ani.sf.frequency.setTargetAtTime(pinta === 'sora' ? 3200 : 1300, t, .1); ani.raksu.g.gain.setTargetAtTime(pinta === 'matto' ? 0 : maassa * Math.min(.9, p * .08 + a.sutii * .5 + a.luisto * .4), t, .05); ani.raksu.s.playbackRate.setTargetAtTime(.6 + p * .09, t, .05);
+  ani.sf.frequency.setTargetAtTime(pinta === 'sora' ? 3200 : 1300, t, .1); ani.raksu.g.gain.setTargetAtTime(({ matto: 0, asfaltti: 0, savi: .4, nurmi: .3 }[pinta] ?? 1) * maassa * Math.min(.9, p * .08 + a.sutii * .5 + a.luisto * .4), t, .05); ani.raksu.s.playbackRate.setTargetAtTime(.6 + p * .09, t, .05);
 }
 function kolahdus(v) { if (!ani?.b || !asetus.aani || tila !== 'ajo') return; const s = ani.c.createBufferSource(), f = ani.c.createBiquadFilter(), g = ani.c.createGain(), t = ani.c.currentTime; s.buffer = ani.b; f.type = 'lowpass'; f.frequency.value = RATATIETO.pinta === 'lumi' ? 300 : 650; g.gain.setValueAtTime(Math.min(1, v) * 1.4, t); g.gain.exponentialRampToValueAtTime(.001, t + .16); s.connect(f); f.connect(g); g.connect(ani.kok); s.start(t, Math.random() * .5, .18); }
 function piippaa(hz, kesto = .16) { if (!ani || !asetus.aani) return; const o = ani.c.createOscillator(), g = ani.c.createGain(), t = ani.c.currentTime; o.frequency.value = hz; g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + kesto); o.connect(g); g.connect(ani.kok); o.start(t); o.stop(t + kesto); }
@@ -67,14 +67,23 @@ function piippaa(hz, kesto = .16) { if (!ani || !asetus.aani) return; const o = 
 /* ------------------------------------------------------------------ PELI */
 let tila = 'valikko', muoto = 'harjoitus', kisa = null, matka = 0, kierros = 0, kAika = 0, edellinen = null, paras = null, haamu = null, nauhoite = [], nAika = 0, haamuI = 0, viestiT = 0, jumi = 0, nostoT = 0, aset = VAKIOAUTO;
 asetaRata(asetus.rata); rakennaMaailma(asetus.rata);
-const auto = new Auto(-30), malli = teeAuto(false), haamuMalli = teeAuto(true); haamuMalli.kaikki.visible = false;
+const auto = new Auto(-30, 0, AUTOT[asetus.auto]); let malli = teeAuto(false, undefined, undefined, true, auto.M), haamuMalli = teeAuto(true, undefined, undefined, false, auto.M); haamuMalli.kaikki.visible = false;
 const minaOsa = { nimi: 'Sinä', auto, malli, pelaaja: true, vari: '#ef7a1a', matka: 0, taydet: -1 };
 const seurattava = () => muoto === 'katso' && kisa ? kisa.autot[katsottava % Math.max(1, kisa.autot.length)] ?? minaOsa : minaOsa;
 let katsottava = 0;
-const avain = () => `aika3.${RATATIETO.id}.${asetus.teho}.${asetus.veto}`, muistissa = new Map();
+const avain = () => `aika3.${RATATIETO.id}.${asetus.teho}.${AUTOT[asetus.auto].tunnus}`, muistissa = new Map();
 function lataaParas() { const d = muistissa.get(avain()) ?? muisti.lue(avain(), null); paras = d?.aika ?? null; haamu = d?.haamu ?? null; $('omaParas').textContent = paras == null ? 'Ei vielä aikaa tällä radalla' : 'Oma ennätys ' + kelloksi(paras); }
 function viesti(t, s = 1.8) { $('viesti').textContent = t; $('viesti').style.opacity = 1; viestiT = s; }
 function vaihdaRata(i) { poistaKisa(); asetus.rata = i; tallenna(); rakennaMaailma(i); piirraPohja(); auto.nollaa(-30); lataaParas(); K.userData.hyppy = true; }
+/** Vaihtaa auton ja tarvittaessa radan. Jos rata ei sovi autolle, valitaan ensimmäinen sopiva. */
+function vaihdaAuto(i, rata = asetus.rata) {
+  if (!RADAT[rata] || !sopii(AUTOT[i], RADAT[rata])) rata = radatAutolle(i)[0];
+  if (asetus.auto !== i || auto.M !== AUTOT[i]) {
+    poistaKisa(); asetus.auto = i; auto.M = AUTOT[i]; malli.poista(); haamuMalli.poista(); malli = teeAuto(false, undefined, undefined, true, auto.M); haamuMalli = teeAuto(true, undefined, undefined, false, auto.M); haamuMalli.kaikki.visible = false; minaOsa.malli = malli; tallenna();
+    if (asetus.rata === rata) { auto.nollaa(-30); lataaParas(); K.userData.hyppy = true; }
+  }
+  if (asetus.rata !== rata) vaihdaRata(rata);
+}
 function nosta() { if (tila !== 'ajo' || nostoT > 0 || kisa && (kisa.aika < 0 || minaOsa.maalissa) || muoto === 'katso') return; if (kisa) { nostoT = 3; viesti('Radallenostaja tulossa', 2.6); } else { auto.nollaa(auto.i); malli.jalki = null; } }
 function nayta(ajossa) { $('valikko').hidden = ajossa; $('hud').hidden = !ajossa; $('bLopeta').hidden = $('bJatka').hidden = tila !== 'tauko'; $('valilehdet').hidden = tila === 'tauko'; $('valikko').classList.toggle('tauolla', tila === 'tauko'); koko(); }
 function aloitaAjo() { tila = 'ajo'; nayta(true); aloitaAani(); document.activeElement?.blur(); }
@@ -143,11 +152,11 @@ function kamera(dt) {
   const moodi = tila === 'valikko' ? 3 : asetus.kam; malli.kori.visible = moodi !== 2 || o !== minaOsa; if (o !== minaOsa) o.malli.kori.visible = moodi !== 2;
   const suunta = a.v > .6 ? a.psi + rajaa(Math.atan2(a.u, a.v), -.5, .5) * .5 : a.psi;
   kSuunta = hyp ? a.psi : kSuunta + kulma(suunta - kSuunta) * (1 - Math.exp(-dt * 7));
-  const c = Math.cos(kSuunta), s = Math.sin(kSuunta); let kiire = 14;
-  if (moodi === 0) { tp.set(a.x - c * .98 * pysty, a.y * .8 + .43 * pysty, a.z - s * .98 * pysty); tk.set(a.x + c * .55, a.y * .8 + .08, a.z + s * .55); fov = 58 + Math.abs(a.v) * .9; kiire = 22; }
+  const c = Math.cos(kSuunta), s = Math.sin(kSuunta), kk = a.M.kuva; let kiire = 14;
+  if (moodi === 0) { tp.set(a.x - c * .98 * pysty * kk, a.y * .8 + .43 * pysty * kk, a.z - s * .98 * pysty * kk); tk.set(a.x + c * .55, a.y * .8 + .08, a.z + s * .55); fov = 58 + Math.abs(a.v) * .9; kiire = 22; }
   else if (moodi === 1) { tp.set(0, 3.3, LAVAZ - .95); tk.set(a.x, a.y, a.z - .2); fov = rajaa(2 * Math.atan(2.6 * pysty / tp.distanceTo(tk)) * 57.3, 14, 62); kiire = 9; }
-  else if (moodi === 2) { const cc = Math.cos(a.psi), ss = Math.sin(a.psi); tp.set(a.x + cc * .06, a.y + .135, a.z + ss * .06); tk.set(tp.x + cc, tp.y - .1 + Math.tan(rajaa(a.nokka, -.8, .8)), tp.z + ss); fov = 82; kiire = 0; }
-  else { valikkoK += dt * .22; const r = varikolla() ? .72 : 1.05; tp.set(a.x + Math.cos(valikkoK) * r, a.y + (varikolla() ? .3 : .38), a.z + Math.sin(valikkoK) * r); tk.set(a.x, a.y + .05, a.z); fov = 46 * pysty; kiire = 0; }
+  else if (moodi === 2) { const cc = Math.cos(a.psi), ss = Math.sin(a.psi); tp.set(a.x + cc * .06, a.y + (a.M.tyyppi === 'rata' ? .105 : .135 * kk), a.z + ss * .06); tk.set(tp.x + cc, tp.y - .1 + Math.tan(rajaa(a.nokka, -.8, .8)), tp.z + ss); fov = 82; kiire = 0; }
+  else { valikkoK += dt * .22; const r = (varikolla() ? .72 : 1.05) * kk; tp.set(a.x + Math.cos(valikkoK) * r, a.y + (varikolla() ? .3 : .38), a.z + Math.sin(valikkoK) * r); tk.set(a.x, a.y + .05, a.z); fov = 46 * pysty; kiire = 0; }
   const f = hyp || !kiire ? 1 : 1 - Math.exp(-dt * kiire);
   if (moodi === 1) { K.position.copy(tp); kohta.lerp(tk, f); } else { K.position.lerp(tp, f); kohta.lerp(tk, hyp || !kiire ? 1 : 1 - Math.exp(-dt * 26)); }
   kat.copy(kohta); if (tarina && moodi !== 1) kat.y += Math.sin(performance.now() * .07) * tarina * .025;
@@ -222,11 +231,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { tau
 
 /* Valikko */
 function tallenna() { muisti.kirjoita('asetus', asetus); }
-const RADIOT = ['teho', 'veto', 'kam'];
+const RADIOT = ['teho', 'auto', 'kam'];
 function naytaAsetukset() {
   for (const k of RADIOT) for (const e of document.getElementsByName(k)) e.checked = +e.value === +asetus[k];
   for (const k of ['herkkyys', 'expo', 'kuollut']) { $(k).value = asetus[k]; $(k + 'Arvo').textContent = asetus[k] + ' %'; } $('gyro').checked = asetus.gyro; $('aani').checked = asetus.aani;
-  
+
 }
 function avaaLehti(n) {
   if (n === 'netti' && demo.loppu()) n = 'aja';
@@ -234,7 +243,7 @@ function avaaLehti(n) {
   for (const b of $('valilehdet').children) b.setAttribute('aria-selected', b.dataset.avaa === n); v.scrollTop = 0; demo.nayta(); if (n === 'netti') netti.lista(); K.userData.hyppy = true;
 }
 for (const b of $('valilehdet').children) b.addEventListener('click', () => avaaLehti(b.dataset.avaa));
-for (const k of RADIOT) for (const e of document.getElementsByName(k)) e.addEventListener('change', () => { asetus[k] = +e.value; tallenna(); K.userData.hyppy = true; naytaAsetukset(); lataaParas(); netti.asetukset(); });
+for (const k of RADIOT) for (const e of document.getElementsByName(k)) e.addEventListener('change', () => { if (k === 'auto') vaihdaAuto(+e.value); else asetus[k] = +e.value; tallenna(); K.userData.hyppy = true; naytaAsetukset(); lataaParas(); netti.asetukset(); });
 for (const k of ['herkkyys', 'expo', 'kuollut']) $(k).addEventListener('input', e => { asetus[k] = +e.target.value; $(k + 'Arvo').textContent = asetus[k] + ' %'; tallenna(); aset = { ...aset, herkkyys: asetus.herkkyys }; });
 $('gyro').addEventListener('change', e => { asetus.gyro = e.target.checked; tallenna(); });
 for (const e of document.getElementsByName('laatu')) { e.checked = e.value === muisti.lue('laatu', 'auto'); e.addEventListener('change', () => { muisti.kirjoita('laatu', e.value); asetaLaatu(e.value); rakennaMaailma(asetus.rata); tarkkuus = huippu(); koko(); }); }
