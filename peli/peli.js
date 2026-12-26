@@ -92,7 +92,7 @@ const tulosjarjestys = l => [...l].sort((a, b) => b.taydet - b.sakko - (a.taydet
 function kisaAskel(dt) {
   kisa.aika += dt; const ajossa = kisa.aika >= 0;
   for (const o of kisa.autot) {
-    if (o.eta) continue; const a = o.auto; let e;
+    if (o.eta) { netti.askel(o, dt); continue; } const a = o.auto; let e;
     if (o === minaOsa) {
       e = o.maalissa ? { ...automaatti(a, .5), kaasu: a.v > 2 ? 0 : .2 } : syote;
       if (!ajossa && !o.vilppi && o.matka > -(.9 + o.ruutu * .75) + .12) { o.vilppi = true; o.sakko = 1; viesti('Vilppilähtö: −1 kierros', 2.5); piippaa(220, .5); }
@@ -105,6 +105,7 @@ function kisaAskel(dt) {
       if (kisa.aika >= kisa.kesto && t > 0) { o.maalissa = true; o.tulosAika = kisa.aika; if (o === minaOsa) maaliin(); }
     }
   }
+  if (muoto === 'netti') netti.tormaa();
 }
 function maaliin() { viesti('Maalissa!', 2.5); piippaa(880, .5); netti.laheta({ t: 'maali', kierrokset: minaOsa.taydet - minaOsa.sakko, aika: Math.round(minaOsa.tulosAika * 100) / 100, paras: minaOsa.parasK }); }
 function naytaTulos(l, otsikko, lisa) { $('tulosOts').textContent = otsikko; $('tulosLisa').textContent = lisa ?? ''; $('tulosTaulu').replaceChildren(...l.map((o, i) => el('tr', { class: o.mina ? 'mina' : '' }, el('td', {}, i + 1 + '.'), el('td', {}, o.nimi), el('td', {}, o.kierrokset + ' krs'), el('td', {}, o.aika == null ? '–' : kelloksi(o.aika)), el('td', {}, kelloksi(o.paras))))); }
