@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Osta koko peli | Pikkurata</title>
+<meta name="description" content="Osta Pikkuradan koko peli kertamaksulla.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#FFFAF2">
+<meta name="pikkurata-palvelin" content="https://pikkurata-peli.minkkinen-mikko.workers.dev">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<style>
+#lomake{display:grid;gap:16px;max-width:520px;margin:24px 0}
+#lomake input[type=email]{font:inherit;min-height:48px;padding:8px 12px;border:2px solid currentColor;border-radius:8px;background:#fff;color:inherit;width:100%}
+#lomake .rasti{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start;line-height:1.5}
+#lomake .rasti input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--accent)}
+.hinta{font:800 52px/1 "Saira Condensed",sans-serif;color:var(--text)!important}
+.avaus{font:800 clamp(26px,7.5vw,40px)/1.2 "Saira Condensed",sans-serif;letter-spacing:.04em;color:var(--text)!important;user-select:all}
+#tila{min-height:1.5em}
+#tila.virhe{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+<a class="skip" href="#sisalto">Siirry sisältöön</a>
+<header class="top"><div class="wrap">
+<a class="logo" href="../"><img src="../favicon.svg" alt="" width="30" height="30">PIKKURATA</a>
+</div></header>
+<main id="sisalto" class="doc">
+<h1 id="otsikko">Osta koko peli</h1>
+<p class="note" id="testi" hidden>Testitila: tämä osto näkyy vain ylläpidolle. Testihinta veloitetaan oikeasti, ja sen voi palauttaa SumUpista.</p>
+<div id="kiinni" hidden>
+<p>Myynti ei ole vielä alkanut. Voit ajaa demoa ilmaiseksi 15 minuuttia.</p>
+<p class="actions"><a class="btn main" href="../peli/">Aja ilmaista demoa</a></p>
+</div>
+<div id="osto" hidden>
+<p>Kaikki kahdeksan autoa ja kaksitoista rataa, kisasarja, varikko, valmentaja ja nettikisat. Kertamaksu, ei kuukausimaksua.</p>
+<p class="hinta" id="hinta"></p>
+<p class="small" id="alv"></p>
+<p>Peli toimii selaimessa ja tarvitsee nettiyhteyden. Kokeile <a href="../peli/">ilmaisessa demossa</a> ensin, että laitteesi ja ohjaimesi toimivat.</p>
+<form id="lomake">
+<label for="sahkoposti">Sähköposti, johon avauskoodi lähetetään</label>
+<input id="sahkoposti" type="email" autocomplete="email" maxlength="200" required>
+<label class="rasti"><input id="ehdot" type="checkbox" required><span>Hyväksyn <a href="../kayttoehdot.html#osto" target="_blank" rel="noopener">käyttöehdot</a>.</span></label>
+<label class="rasti"><input id="heti" type="checkbox" required><span>Haluan pelin heti. Ymmärrän, että menetän 14 päivän peruuttamisoikeuden, kun saan avauskoodin.</span></label>
+<button class="btn main" type="submit" id="maksa">Tilaa ja maksa</button>
+</form>
+<p class="small">Maksat SumUpin maksusivulla. Emme näe korttisi tietoja. Myyjä on Nordhash Oy.</p>
+</div>
+<div id="valmis" hidden>
+<p>Kiitos ostoksesta! Tässä on avauskoodisi:</p>
+<p class="avaus" id="koodi"></p>
+<p class="actions"><a class="btn main" href="./">Avaa peli</a><button class="btn" type="button" id="kopioi">Kopioi koodi</button></p>
+<p>Koodi on tallessa tässä selaimessa. Muilla laitteillasi syötä se osoitteessa nordhash.fi/koko.</p>
+<p>Lähetämme koodin ja tilausvahvistuksen osoitteeseen <strong id="osoite"></strong>. Tilausnumero on <strong id="nro"></strong>.</p>
+</div>
+<p id="tila" role="status">Haetaan tietoja…</p>
+<p class="actions" id="uudelleen" hidden><button class="btn" type="button">Tarkista maksu uudelleen</button></p>
+<noscript><p>Ostaminen vaatii JavaScriptin.</p></noscript>
+</main>
+<footer><div class="wrap">
+<span>© 2026 Nordhash Oy · Y-tunnus 3535584-8</span>
+<span><a href="../kayttoehdot.html">Käyttöehdot</a><a href="../tietosuoja.html">Tietosuoja</a><a href="mailto:nordhashoy@gmail.com">nordhashoy@gmail.com</a></span>
+</div></footer>
+<script src="osta.js"></script>
+</body>
+</html>
