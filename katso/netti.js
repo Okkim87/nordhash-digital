@@ -4,7 +4,7 @@
 const netti = (() => {
   const osoite = (document.querySelector('meta[name=pikkurata-palvelin]')?.content || '').replace(/\/$/, ''), VIIVE = .13;
   let ws = null, mina = null, huone = null, rooli = null, lahetys = 0, suljettu = false;
-  const etat = new Map(), siisti = t => String(t ?? '').slice(0, 16);
+  const etat = new Map(), siisti = t => String(t ?? '').slice(0, 16), otsikko = t => String(t ?? '').slice(0, 40);
   const tilateksti = t => { $('nTila').textContent = t; };
   const laheta = o => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
   const etaAuto = () => ({ x: 0, y: 0, z: 0, psi: 0, nokka: 0, kall: 0, v: 0, u: 0, r: 0, kulma: 0, luisto: 0, sutii: 0, ilmassa: false, isku: 0, ax: 0, ay: 0, pyora: 0, osuma: 0, s: 0, eteni: 0, p: { sivu: 0 }, impulssi: Auto.prototype.impulssi });
@@ -75,14 +75,14 @@ const netti = (() => {
   async function lista() {
     $('nEi').hidden = !!osoite; $('nAuki').hidden = !osoite; if (!osoite || huone) return;
     try {
-      const l = await (await fetch(osoite + '/huoneet')).json(); $('nLista').replaceChildren(...l.slice(0, 20).map(h => el('div', { class: 'huone' }, el('div', {}, el('b', {}, RADAT[h.rata]?.nimi ?? 'Rata'), el('span', { class: 'ala' }, `${h.ajajia} / 8 kuskia, ${h.katsojia} ${h.katsojia === 1 ? 'katsoja' : 'katsojaa'}${h.vaihe === 'ajo' ? ', kisa käynnissä' : ''}`)),
+      const l = await (await fetch(osoite + '/huoneet')).json(); $('nLista').replaceChildren(...l.slice(0, 20).map(h => el('div', { class: 'huone' }, el('div', {}, el('b', {}, otsikko(h.nimi) || (RADAT[h.rata]?.nimi ?? 'Rata')), el('span', { class: 'ala' }, `${h.nimi ? (RADAT[h.rata]?.nimi ?? 'Rata') + ', ' : ''}${h.ajajia} / 8 kuskia, ${h.katsojia} ${h.katsojia === 1 ? 'katsoja' : 'katsojaa'}${h.vaihe === 'ajo' ? ', kisa käynnissä' : ''}`)),
         el('button', { type: 'button', class: 'sivu pieni', onclick: () => avaa(h.koodi, 'katsoja') }, 'Katso'))));
       if (!l.length) $('nLista').textContent = 'Ei avoimia huoneita juuri nyt. Katso myöhemmin uudelleen.';
     } catch { $('nLista').textContent = 'Huonelistaa ei saatu haettua.'; }
   }
   function piirra() {
     $('nAula').hidden = !!huone; $('nHuone').hidden = !huone; if (!huone) return; const johtaja = huone.johtaja === mina;
-    $('nKoodi').textContent = huone.koodi; $('nPelaajat').replaceChildren(...huone.pelaajat.map(p => el('li', {}, el('i', { style: `background:${/^#[0-9a-f]{6}$/i.test(p.vari) ? p.vari : '#888'}` }), siisti(p.nimi) + (p.id === mina ? ' (sinä)' : '') + (p.id === huone.johtaja ? ', kisajohtaja' : ''))));
+    $('nOtsikko').textContent = otsikko(huone.nimi); $('nOtsikko').hidden = !huone.nimi; $('nKoodi').textContent = huone.koodi; $('nPelaajat').replaceChildren(...huone.pelaajat.map(p => el('li', {}, el('i', { style: `background:${/^#[0-9a-f]{6}$/i.test(p.vari) ? p.vari : '#888'}` }), siisti(p.nimi) + (p.id === mina ? ' (sinä)' : '') + (p.id === huone.johtaja ? ', kisajohtaja' : ''))));
     $('nKatsojia').textContent = huone.katsojia ? `${huone.katsojia} ${huone.katsojia === 1 ? 'katsoja' : 'katsojaa'}` : ''; const a = huone.asetukset; $('nAsetukset').textContent = `${RADAT[a.rata]?.nimi}, ${LUOKAT[a.teho]?.nimi}, ${a.veto === 4 ? 'neliveto' : 'takaveto'}, ${a.kesto / 60} min`;
     $('nOdota').hidden = johtaja; $('nOdota').textContent = huone.vaihe === 'ajo' ? 'Kisa on käynnissä.' : 'Odotetaan, että kisajohtaja aloittaa.';
   }
