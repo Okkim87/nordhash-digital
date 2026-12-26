@@ -67,6 +67,8 @@ function piippaa(hz, kesto = .16) { if (!ani || !asetus.aani) return; const o = 
 /* ------------------------------------------------------------------ PELI */
 let tila = 'valikko', muoto = 'harjoitus', kisa = null, matka = 0, kierros = 0, kAika = 0, edellinen = null, paras = null, haamu = null, nauhoite = [], nAika = 0, haamuI = 0, viestiT = 0, jumi = 0, nostoT = 0, aset = VAKIOAUTO;
 asetaRata(asetus.rata); rakennaMaailma(asetus.rata);
+// Kylttien fontti voi latautua vasta radan rakentamisen jälkeen: silloin kyltit piirretään uudelleen
+{ const f = '800 40px "Saira Condensed"'; if (!document.fonts.check(f)) document.fonts.load(f).then(() => { if (document.fonts.check(f)) rakennaMaailma(asetus.rata); }, () => {}); }
 const auto = new Auto(-30, 0, AUTOT[asetus.auto]); let malli = teeAuto(false, undefined, undefined, true, auto.M), haamuMalli = teeAuto(true, undefined, undefined, false, auto.M); haamuMalli.kaikki.visible = false;
 const minaOsa = { nimi: 'Sinä', auto, malli, pelaaja: true, vari: '#ef7a1a', matka: 0, taydet: -1 };
 const seurattava = () => muoto === 'katso' && kisa ? kisa.autot[katsottava % Math.max(1, kisa.autot.length)] ?? minaOsa : minaOsa;
