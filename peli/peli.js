@@ -106,7 +106,7 @@ function kisaAskel(dt) {
       e = o.maalissa ? { ...automaatti(a, .5), kaasu: a.v > 2 ? 0 : .2 } : syote;
       if (!ajossa && !o.vilppi && o.matka > -(.9 + o.ruutu * .75) + .12) { o.vilppi = true; o.sakko = 1; viesti('Vilppilähtö: −1 kierros', 2.5); piippaa(220, .5); }
       if (nostoT > 0) { e = { ohj: 0, kaasu: 0, jarru: 0 }; a.v = a.u = a.r = 0; if ((nostoT -= dt) <= 0) a.nollaa(a.i); }
-      a.askel(dt, e.ohj, e.kaasu, e.jarru, aset);
+      aset.eiPeruutusta = !ajossa; a.askel(dt, e.ohj, e.kaasu, e.jarru, aset);
     }
     o.matka += a.eteni; const t = Math.floor(o.matka / PITUUS);
     if (t > o.taydet && !o.maalissa) {

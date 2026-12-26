@@ -17,7 +17,7 @@ const netti = (() => {
   function kisaan(l) {
     const tullut = performance.now(); // radan rakentaminen kestää, joten aika otetaan talteen heti
     poistaKisa(); vaihdaAuto(autoNro(l), l.rata); etat.clear();
-    muoto = rooli === 'katsoja' ? 'katso' : 'netti'; aset = { ...VAKIOAUTO, teho: l.teho, herkkyys: asetus.herkkyys, gyro: false, eiPeruutusta: true }; asetus.teho = l.teho; nollaaKierrokset();
+    muoto = rooli === 'katsoja' ? 'katso' : 'netti'; aset = { ...VAKIOAUTO, teho: l.teho, herkkyys: asetus.herkkyys, gyro: false }; asetus.teho = l.teho; nollaaKierrokset();
     const autot = l.jarjestys.map((q, k) => {
       if (q.id === mina && rooli === 'ajaja') { minaOsa.vilppi = false; ruutuun(minaOsa, k); return minaOsa; }
       const o = { nimi: siisti(q.nimi), vari: q.vari, malli: teeVastustaja(q.vari, siisti(q.numero).slice(0, 2)), auto: new Auto(0, 0, auto.M), eta: true, id: q.id, jono: [] }; ruutuun(o, k); const a = Object.assign(etaAuto(), { x: o.auto.x, y: o.auto.y, z: o.auto.z, psi: o.auto.psi }); o.auto = a; etat.set(q.id, o); return o;
