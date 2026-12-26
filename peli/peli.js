@@ -9,7 +9,7 @@ function el(nimi, o = {}, ...lapset) { const e = document.createElement(nimi); f
 const pelaajanAuto = () => ({ ...VAKIOAUTO, teho: asetus.teho, herkkyys: asetus.herkkyys, gyro: asetus.gyro });
 /* Demoaika kuluu vain ajaessa: ei valikossa, tauolla, huoneessa odottaessa eikä katsellessa. Kesken oleva nettikisa ajetaan loppuun. */
 const demo = (() => {
-  const AIKA = 300; let kaytetty = Math.max(0, +muisti.lue('demoaika', 0) || 0), talletettu = kaytetty;
+  const AIKA = 900; let kaytetty = Math.max(0, +muisti.lue('demoaika', 0) || 0), talletettu = kaytetty;
   const jaljella = () => Math.max(0, AIKA - kaytetty), loppu = () => jaljella() <= 0, teksti = () => { const s = Math.ceil(jaljella()); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const talleta = () => { talletettu = kaytetty; muisti.kirjoita('demoaika', Math.round(kaytetty * 10) / 10); };
   function nayta() {
